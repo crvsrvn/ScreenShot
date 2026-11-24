@@ -214,7 +214,7 @@ private:
     void onElementResult();
     void nudge(Qt::Key key, NudgeKind kind);
     void moveCursorBy(QPoint delta);
-    void layoutToolbar();
+    void layoutToolbar() override;
     void updateOverlays();
     void onOverlayFirstPaint(qint64 atNs);
     void hideOverlaysTemporarily(bool hide);

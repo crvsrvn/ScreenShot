@@ -267,11 +267,6 @@
     </message>
     <message>
         <location filename="../src/app/CaptureToolbar.cpp" line="282" />
-        <source>Custom</source>
-        <translation>自定义</translation>
-    </message>
-    <message>
-        <location filename="../src/app/CaptureToolbar.cpp" line="282" />
         <source>Pick a color (with opacity)</source>
         <translation>选择颜色（含透明度）</translation>
     </message>
@@ -279,11 +274,6 @@
         <location filename="../src/app/CaptureToolbar.cpp" line="284" />
         <source>Annotation color</source>
         <translation>标注颜色</translation>
-    </message>
-    <message>
-        <location filename="../src/app/CaptureToolbar.cpp" line="292" />
-        <source>Width</source>
-        <translation>笔宽</translation>
     </message>
     <message>
         <location filename="../src/app/CaptureToolbar.cpp" line="300" />
@@ -299,11 +289,6 @@
         <location filename="../src/app/CaptureToolbar.cpp" line="318" />
         <source>Filled shape</source>
         <translation>填充形状</translation>
-    </message>
-    <message>
-        <location filename="../src/app/CaptureToolbar.cpp" line="320" />
-        <source>Radius</source>
-        <translation>圆角</translation>
     </message>
     <message>
         <location filename="../src/app/CaptureToolbar.cpp" line="336" />
@@ -367,16 +352,6 @@
         <translation>横杠</translation>
     </message>
     <message>
-        <location filename="../src/app/CaptureToolbar.cpp" line="372" />
-        <source>Start</source>
-        <translation>起点</translation>
-    </message>
-    <message>
-        <location filename="../src/app/CaptureToolbar.cpp" line="373" />
-        <source>End</source>
-        <translation>终点</translation>
-    </message>
-    <message>
         <location filename="../src/app/CaptureToolbar.cpp" line="383" />
         <source>1, 2, 3</source>
         <translation>1, 2, 3</translation>
@@ -390,11 +365,6 @@
         <location filename="../src/app/CaptureToolbar.cpp" line="383" />
         <source>I, II, III</source>
         <translation>I, II, III</translation>
-    </message>
-    <message>
-        <location filename="../src/app/CaptureToolbar.cpp" line="389" />
-        <source>Value</source>
-        <translation>编号</translation>
     </message>
     <message>
         <location filename="../src/app/CaptureToolbar.cpp" line="405" />
@@ -564,30 +534,14 @@
         <translation>保存到文件（Ctrl+S）</translation>
     </message>
     <message>
-        <location filename="../src/app/CaptureToolbar.cpp" line="427" />
-        <location filename="../src/app/CaptureToolbar.cpp" line="447" />
-        <source>Shape</source>
-        <translation>形状</translation>
-    </message>
-    <message>
         <location filename="../src/app/CaptureToolbar.cpp" line="459" />
         <source>Strength</source>
         <translation>强度</translation>
     </message>
     <message>
         <location filename="../src/app/CaptureToolbar.cpp" line="484" />
-        <source>B</source>
-        <translation>B</translation>
-    </message>
-    <message>
-        <location filename="../src/app/CaptureToolbar.cpp" line="484" />
         <source>Bold</source>
         <translation>粗体</translation>
-    </message>
-    <message>
-        <location filename="../src/app/CaptureToolbar.cpp" line="485" />
-        <source>I</source>
-        <translation>I</translation>
     </message>
     <message>
         <location filename="../src/app/CaptureToolbar.cpp" line="485" />
@@ -675,6 +629,51 @@
         <location filename="../src/app/CaptureToolbar.cpp" line="632" />
         <source>Export palette</source>
         <translation>导出色板</translation>
+    </message>
+    <message>
+        <location filename="../src/app/CaptureToolbarOptions.cpp" />
+        <source>Round dot</source>
+        <translation>圆点</translation>
+    </message>
+    <message>
+        <location filename="../src/app/CaptureToolbarOptions.cpp" />
+        <source>Line start</source>
+        <translation>起点样式</translation>
+    </message>
+    <message>
+        <location filename="../src/app/CaptureToolbarOptions.cpp" />
+        <source>Line end</source>
+        <translation>终点样式</translation>
+    </message>
+    <message>
+        <location filename="../src/app/CaptureToolbarOptions.cpp" />
+        <source>Font</source>
+        <translation>字体</translation>
+    </message>
+    <message>
+        <location filename="../src/app/CaptureToolbarOptions.cpp" />
+        <source>Font size</source>
+        <translation>字号</translation>
+    </message>
+    <message>
+        <location filename="../src/app/CaptureToolbarOptions.cpp" />
+        <source>Step number style</source>
+        <translation>序号样式</translation>
+    </message>
+    <message>
+        <location filename="../src/app/CaptureToolbarOptions.cpp" />
+        <source>Step number</source>
+        <translation>序号</translation>
+    </message>
+    <message>
+        <location filename="../src/app/CaptureToolbarOptions.cpp" />
+        <source>Pen width</source>
+        <translation>笔宽</translation>
+    </message>
+    <message>
+        <location filename="../src/app/CaptureToolbarOptions.cpp" />
+        <source>Corner radius</source>
+        <translation>圆角半径</translation>
     </message>
 </context>
 <context>
@@ -4058,11 +4057,6 @@
     </message>
     <message>
         <location filename="../src/app/CaptureToolbar.cpp" line="282" />
-        <source>Custom</source>
-        <translation>自定义</translation>
-    </message>
-    <message>
-        <location filename="../src/app/CaptureToolbar.cpp" line="282" />
         <source>Pick a color (with opacity)</source>
         <translation>选择颜色（含透明度）</translation>
     </message>
@@ -4070,11 +4064,6 @@
         <location filename="../src/app/CaptureToolbar.cpp" line="284" />
         <source>Annotation color</source>
         <translation>标注颜色</translation>
-    </message>
-    <message>
-        <location filename="../src/app/CaptureToolbar.cpp" line="292" />
-        <source>Width</source>
-        <translation>笔宽</translation>
     </message>
     <message>
         <location filename="../src/app/CaptureToolbar.cpp" line="300" />
@@ -4090,11 +4079,6 @@
         <location filename="../src/app/CaptureToolbar.cpp" line="318" />
         <source>Filled shape</source>
         <translation>填充形状</translation>
-    </message>
-    <message>
-        <location filename="../src/app/CaptureToolbar.cpp" line="320" />
-        <source>Radius</source>
-        <translation>圆角</translation>
     </message>
     <message>
         <location filename="../src/app/CaptureToolbar.cpp" line="336" />
@@ -4158,16 +4142,6 @@
         <translation>横杠</translation>
     </message>
     <message>
-        <location filename="../src/app/CaptureToolbar.cpp" line="372" />
-        <source>Start</source>
-        <translation>起点</translation>
-    </message>
-    <message>
-        <location filename="../src/app/CaptureToolbar.cpp" line="373" />
-        <source>End</source>
-        <translation>终点</translation>
-    </message>
-    <message>
         <location filename="../src/app/CaptureToolbar.cpp" line="383" />
         <source>1, 2, 3</source>
         <translation>1, 2, 3</translation>
@@ -4181,11 +4155,6 @@
         <location filename="../src/app/CaptureToolbar.cpp" line="383" />
         <source>I, II, III</source>
         <translation>I, II, III</translation>
-    </message>
-    <message>
-        <location filename="../src/app/CaptureToolbar.cpp" line="389" />
-        <source>Value</source>
-        <translation>编号</translation>
     </message>
     <message>
         <location filename="../src/app/CaptureToolbar.cpp" line="405" />
@@ -4223,30 +4192,14 @@
         <translation>椭圆</translation>
     </message>
     <message>
-        <location filename="../src/app/CaptureToolbar.cpp" line="427" />
-        <location filename="../src/app/CaptureToolbar.cpp" line="447" />
-        <source>Shape</source>
-        <translation>形状</translation>
-    </message>
-    <message>
         <location filename="../src/app/CaptureToolbar.cpp" line="459" />
         <source>Strength</source>
         <translation>强度</translation>
     </message>
     <message>
         <location filename="../src/app/CaptureToolbar.cpp" line="484" />
-        <source>B</source>
-        <translation>B</translation>
-    </message>
-    <message>
-        <location filename="../src/app/CaptureToolbar.cpp" line="484" />
         <source>Bold</source>
         <translation>粗体</translation>
-    </message>
-    <message>
-        <location filename="../src/app/CaptureToolbar.cpp" line="485" />
-        <source>I</source>
-        <translation>I</translation>
     </message>
     <message>
         <location filename="../src/app/CaptureToolbar.cpp" line="485" />
@@ -4339,6 +4292,61 @@
         <location filename="../src/app/CaptureToolbar.cpp" line="703" />
         <source>QR code / barcode found - click to decode</source>
         <translation>找到二维码 / 条码 - 点击识别</translation>
+    </message>
+    <message>
+        <location filename="../src/app/CaptureToolbarOptions.cpp" />
+        <source>Round dot</source>
+        <translation>圆点</translation>
+    </message>
+    <message>
+        <location filename="../src/app/CaptureToolbarOptions.cpp" />
+        <source>Line start</source>
+        <translation>起点样式</translation>
+    </message>
+    <message>
+        <location filename="../src/app/CaptureToolbarOptions.cpp" />
+        <source>Line end</source>
+        <translation>终点样式</translation>
+    </message>
+    <message>
+        <location filename="../src/app/CaptureToolbarOptions.cpp" />
+        <source>Font</source>
+        <translation>字体</translation>
+    </message>
+    <message>
+        <location filename="../src/app/CaptureToolbarOptions.cpp" />
+        <source>Font size</source>
+        <translation>字号</translation>
+    </message>
+    <message>
+        <location filename="../src/app/CaptureToolbarOptions.cpp" />
+        <source>Step number style</source>
+        <translation>序号样式</translation>
+    </message>
+    <message>
+        <location filename="../src/app/CaptureToolbarOptions.cpp" />
+        <source>Step number</source>
+        <translation>序号</translation>
+    </message>
+    <message>
+        <location filename="../src/app/CaptureToolbarOptions.cpp" />
+        <source>Pen width</source>
+        <translation>笔宽</translation>
+    </message>
+    <message>
+        <location filename="../src/app/CaptureToolbarOptions.cpp" />
+        <source>Corner radius</source>
+        <translation>圆角半径</translation>
+    </message>
+    <message>
+        <location filename="../src/app/CaptureToolbarOptions.cpp" />
+        <source>Arrow</source>
+        <translation>箭头</translation>
+    </message>
+    <message>
+        <location filename="../src/app/CaptureToolbarOptions.cpp" />
+        <source>Line</source>
+        <translation>线条</translation>
     </message>
 </context>
 <context>

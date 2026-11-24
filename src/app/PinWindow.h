@@ -237,7 +237,7 @@ private:
     void paintAlphaBackground(QPainter& painter, const QRectF& content);
     void updateClickThroughMask();
     void finishInteraction();
-    void layoutToolbar();
+    void layoutToolbar() override;
     QPointF toImage(QPointF logicalInWindow) const;
     QPoint toPhysical(QPointF logicalInWindow) const;
     bool onContentEdge(QPointF logicalInWindow) const;

@@ -12,18 +12,13 @@
 #include <QEvent>
 #include <QFile>
 #include <QFileDialog>
+#include <QFrame>
 #include <QMenu>
 #include <QWheelEvent>
-#include <QComboBox>
-#include <QFontComboBox>
 #include <QHBoxLayout>
-#include <QLabel>
-#include <QSlider>
-#include <QSpinBox>
 #include <QToolButton>
 #include <QVBoxLayout>
 #include <QWidgetAction>
-#include <cmath>
 #include <tuple>
 
 namespace ss {
@@ -57,18 +52,6 @@ const ToolDef kTools[] = {
     {AnnotationEditor::Tool::SmartErase, "smartErase", QT_TRANSLATE_NOOP("CaptureToolbar", "Smart erase"), QT_TRANSLATE_NOOP("CaptureToolbar", "Smart erase: fill the area from its surroundings")},
 };
 
-const char* const kHeadNames[] = {"none", "triangle", "open", "dot", "bar"};
-
-// 椭圆是框选工具（矩形按钮）的形状选项，直线是箭头工具的形状选项，都没有独立按钮
-AnnotationEditor::Tool buttonTool(AnnotationEditor::Tool tool)
-{
-    if (tool == AnnotationEditor::Tool::Ellipse)
-        return AnnotationEditor::Tool::Rect;
-    if (tool == AnnotationEditor::Tool::Line)
-        return AnnotationEditor::Tool::Arrow;
-    return tool;
-}
-
 // 工具表里的文案按声明时的上下文查翻译
 QString trTool(const char* source) { return QCoreApplication::translate("CaptureToolbar", source); }
 
@@ -101,6 +84,15 @@ void CaptureToolbar::rebuildTools()
     m_recentButton->setVisible(false);
     m_recentTool = AnnotationEditor::Tool::None;
     adjustSize();
+}
+
+AnnotationEditor::Tool CaptureToolbar::buttonTool(AnnotationEditor::Tool tool)
+{
+    if (tool == AnnotationEditor::Tool::Ellipse)
+        return AnnotationEditor::Tool::Rect;
+    if (tool == AnnotationEditor::Tool::Line)
+        return AnnotationEditor::Tool::Arrow;
+    return tool;
 }
 
 const char* CaptureToolbar::kToolText(AnnotationEditor::Tool tool)
@@ -251,271 +243,19 @@ QToolButton* CaptureToolbar::addButton(QWidget* row, const QString& name, const 
     if (hasToolbarIcon(name)) {
         b->setIcon(toolbarIcon(name));
         b->setIconSize(QSize(18, 18));
-        b->setFixedSize(32, 32);
+        const bool option = m_options && m_options->isAncestorOf(row);
+        b->setFixedSize(option ? QSize(28, row->property("segmented").toBool() ? 26 : 28) : QSize(32, 32));
         b->setToolButtonStyle(Qt::ToolButtonIconOnly);
-        b->setToolTip(tooltip.isEmpty() || tooltip.startsWith(text) ? tooltip : text + QStringLiteral(" - ") + tooltip);
+        b->setToolTip(tooltip.isEmpty() ? text : tooltip.startsWith(text) ? tooltip : text + QStringLiteral(" - ") + tooltip);
     } else {
         b->setText(text);
         b->setToolTip(tooltip);
     }
+    b->setAccessibleName(text);
     b->setCheckable(checkable);
     b->setFocusPolicy(Qt::NoFocus);
     row->layout()->addWidget(b);
     return b;
-}
-
-void CaptureToolbar::buildOptions()
-{
-    m_options = new QWidget(this);
-    auto* row = new QHBoxLayout(m_options);
-    row->setContentsMargins(0, 0, 0, 0);
-    row->setSpacing(6);
-    AnnotationEditor& editor = m_target->editor();
-
-    // 颜色（ANN-03、ANN-04）：色板来自设置，可编辑 / 排序 / 导入导出；滚轮调透明度
-    m_paletteRow = new QWidget(m_options);
-    auto* paletteLayout = new QHBoxLayout(m_paletteRow);
-    paletteLayout->setContentsMargins(0, 0, 0, 0);
-    paletteLayout->setSpacing(4);
-    row->addWidget(m_paletteRow);
-    rebuildPalette();
-    m_customColor = addButton(m_options, QStringLiteral("customColor"), tr("Custom"), tr("Pick a color (with opacity)"));
-    connect(m_customColor, &QToolButton::clicked, this, [this] {
-        const QColor c = theme::getColor(m_target->editor().style().stroke, nullptr, tr("Annotation color"), QColorDialog::ShowAlphaChannel);
-        if (c.isValid()) {
-            m_target->editor().setColor(c);
-            refreshColorButtons();
-        }
-    });
-
-    // 笔宽（ANN-06）：预设 + 微调
-    auto* widthLabel = new QLabel(tr("Width"), m_options);
-    row->addWidget(widthLabel);
-    const QStringList presets = m_target->settings().stringValue(QStringLiteral("annotation.widthPresets")).split(QLatin1Char(','), Qt::SkipEmptyParts);
-    int shown = 0;
-    for (const QString& p : presets) {
-        const int w = p.trimmed().toInt();
-        if (w <= 0 || shown >= 5)
-            continue;
-        QToolButton* b = addButton(m_options, QStringLiteral("width_%1").arg(w), QString::number(w), tr("Pen width %1").arg(w));
-        connect(b, &QToolButton::clicked, this, [this, w] { m_target->editor().setWidth(w); });
-        ++shown;
-    }
-    m_width = new QSpinBox(m_options);
-    m_width->setObjectName(QStringLiteral("width"));
-    m_width->setRange(1, 100);
-    m_width->setFocusPolicy(Qt::NoFocus);
-    connect(m_width, &QSpinBox::valueChanged, this, [this](int v) {
-        if (!m_syncing)
-            m_target->editor().setWidth(v);
-    });
-    row->addWidget(m_width);
-
-    // 填充（ANN-20）
-    m_fillRow = new QWidget(m_options);
-    auto* fillLayout = new QHBoxLayout(m_fillRow);
-    fillLayout->setContentsMargins(0, 0, 0, 0);
-    QToolButton* fill = addButton(m_fillRow, QStringLiteral("fill"), tr("Fill"), tr("Filled shape"), true);
-    connect(fill, &QToolButton::clicked, this, [this](bool checked) { m_target->editor().setFilled(checked); });
-    fillLayout->addWidget(new QLabel(tr("Radius"), m_fillRow));
-    m_radius = new QSpinBox(m_fillRow);
-    m_radius->setObjectName(QStringLiteral("radius"));
-    m_radius->setRange(0, 500);
-    m_radius->setFocusPolicy(Qt::NoFocus);
-    connect(m_radius, &QSpinBox::valueChanged, this, [this](int v) {
-        if (!m_syncing)
-            m_target->editor().setCornerRadius(v);
-    });
-    fillLayout->addWidget(m_radius);
-    row->addWidget(m_fillRow);
-
-    // 线型（ANN-21）
-    m_styleRow = new QWidget(m_options);
-    auto* styleLayout = new QHBoxLayout(m_styleRow);
-    styleLayout->setContentsMargins(0, 0, 0, 0);
-    for (const auto& [name, text, style] : QList<std::tuple<QString, QString, Qt::PenStyle>>{{QStringLiteral("style_solid"), tr("Solid"), Qt::SolidLine},
-                                                                                           {QStringLiteral("style_dash"), tr("Dash"), Qt::DashLine},
-                                                                                           {QStringLiteral("style_dot"), tr("Dot"), Qt::DotLine}}) {
-        QToolButton* b = addButton(m_styleRow, name, text, tr("Line style"), true);
-        const Qt::PenStyle s = style;
-        connect(b, &QToolButton::clicked, this, [this, s] {
-            m_target->editor().setPenStyle(s);
-            syncFromEditor();
-        });
-    }
-    // 端点 / 连接（ANN-24）
-    QToolButton* capSquare = addButton(m_styleRow, QStringLiteral("capSquare"), tr("Square ends"), tr("Square line ends (off: round)"), true);
-    connect(capSquare, &QToolButton::clicked, this, [this](bool on) { m_target->editor().setCapStyle(on ? Qt::SquareCap : Qt::RoundCap); });
-    QToolButton* joinMiter = addButton(m_styleRow, QStringLiteral("joinMiter"), tr("Sharp corners"), tr("Sharp line joins (off: round)"), true);
-    connect(joinMiter, &QToolButton::clicked, this, [this](bool on) { m_target->editor().setJoinStyle(on ? Qt::MiterJoin : Qt::RoundJoin); });
-    row->addWidget(m_styleRow);
-
-    // 箭头样式（ANN-25）：起点 / 终点
-    m_arrowRow = new QWidget(m_options);
-    auto* arrowLayout = new QHBoxLayout(m_arrowRow);
-    arrowLayout->setContentsMargins(0, 0, 0, 0);
-    auto makeHeadCombo = [this, arrowLayout](const QString& name, const QString& label) {
-        arrowLayout->addWidget(new QLabel(label, m_arrowRow));
-        auto* combo = new QComboBox(m_arrowRow);
-        combo->setObjectName(name);
-        combo->setFocusPolicy(Qt::NoFocus);
-        combo->addItems({tr("None"), tr("Triangle"), tr("Open"), tr("Dot"), tr("Bar")});
-        arrowLayout->addWidget(combo);
-        connect(combo, &QComboBox::currentIndexChanged, this, [this] {
-            if (m_syncing)
-                return;
-            m_target->editor().setArrowHeads(LineAnnotation::headFromName(QLatin1String(kHeadNames[m_arrowStart->currentIndex()])),
-                                             LineAnnotation::headFromName(QLatin1String(kHeadNames[m_arrowEnd->currentIndex()])));
-        });
-        return combo;
-    };
-    m_arrowStart = makeHeadCombo(QStringLiteral("arrowStart"), tr("Start"));
-    m_arrowEnd = makeHeadCombo(QStringLiteral("arrowEnd"), tr("End"));
-    row->addWidget(m_arrowRow);
-
-    // 序号（ANN-35）
-    m_stepRow = new QWidget(m_options);
-    auto* stepLayout = new QHBoxLayout(m_stepRow);
-    stepLayout->setContentsMargins(0, 0, 0, 0);
-    m_stepStyle = new QComboBox(m_stepRow);
-    m_stepStyle->setObjectName(QStringLiteral("stepStyle"));
-    m_stepStyle->setFocusPolicy(Qt::NoFocus);
-    m_stepStyle->addItems({tr("1, 2, 3"), tr("A, B, C"), tr("I, II, III")});
-    connect(m_stepStyle, &QComboBox::currentIndexChanged, this, [this](int idx) {
-        if (!m_syncing)
-            m_target->editor().setStepStyle(static_cast<StepAnnotation::NumberStyle>(idx));
-    });
-    stepLayout->addWidget(m_stepStyle);
-    stepLayout->addWidget(new QLabel(tr("Value"), m_stepRow));
-    m_stepValue = new QSpinBox(m_stepRow);
-    m_stepValue->setObjectName(QStringLiteral("stepValue"));
-    m_stepValue->setRange(1, 9999);
-    m_stepValue->setFocusPolicy(Qt::NoFocus);
-    connect(m_stepValue, &QSpinBox::valueChanged, this, [this](int v) {
-        if (!m_syncing)
-            m_target->editor().setStepNumber(v);
-    });
-    stepLayout->addWidget(m_stepValue);
-    row->addWidget(m_stepRow);
-
-    // 放大（ANN-37）
-    m_magnifierRow = new QWidget(m_options);
-    auto* magLayout = new QHBoxLayout(m_magnifierRow);
-    magLayout->setContentsMargins(0, 0, 0, 0);
-    magLayout->addWidget(new QLabel(tr("Zoom"), m_magnifierRow));
-    m_zoom = new QSpinBox(m_magnifierRow);
-    m_zoom->setObjectName(QStringLiteral("zoom"));
-    m_zoom->setRange(1, 8);
-    m_zoom->setFocusPolicy(Qt::NoFocus);
-    connect(m_zoom, &QSpinBox::valueChanged, this, [this](int v) {
-        if (!m_syncing)
-            m_target->editor().setMagnifierZoom(v);
-    });
-    magLayout->addWidget(m_zoom);
-    QToolButton* includeBelow = addButton(m_magnifierRow, QStringLiteral("includeBelow"), tr("With annotations"), tr("Magnify the annotations underneath too"), true);
-    connect(includeBelow, &QToolButton::clicked, this, [this](bool on) { m_target->editor().setMagnifierIncludeAnnotations(on); });
-    QToolButton* magShadow = addButton(m_magnifierRow, QStringLiteral("magShadow"), tr("Shadow"), tr("Drop shadow under the magnified area"), true);
-    connect(magShadow, &QToolButton::clicked, this, [this](bool on) { m_target->editor().setMagnifierShadow(on); });
-    row->addWidget(m_magnifierRow);
-
-    // 形状（框选 / 箭头 / 荧光笔 / 效果 / 橡皮擦）
-    m_shapeRow = new QWidget(m_options);
-    auto* shapeLayout = new QHBoxLayout(m_shapeRow);
-    shapeLayout->setContentsMargins(0, 0, 0, 0);
-    for (const char* n : {"shape_brush", "shape_rect", "shape_ellipse"}) {
-        const QString name = QString::fromLatin1(n);
-        QToolButton* b = addButton(m_shapeRow, name, name == QLatin1String("shape_brush") ? tr("Brush") : name == QLatin1String("shape_rect") ? tr("Rect") : tr("Ellipse"), tr("Shape"), true);
-        connect(b, &QToolButton::clicked, this, [this, name] {
-            AnnotationEditor& e = m_target->editor();
-            const int idx = name == QLatin1String("shape_brush") ? 0 : name == QLatin1String("shape_rect") ? 1 : 2;
-            if (buttonTool(e.tool()) == AnnotationEditor::Tool::Rect)
-                m_target->setTool(idx == 2 ? AnnotationEditor::Tool::Ellipse : AnnotationEditor::Tool::Rect);
-            else if (e.tool() == AnnotationEditor::Tool::Highlighter)
-                e.setHighlighterShape(idx == 0 ? HighlighterAnnotation::Shape::Brush : HighlighterAnnotation::Shape::Rect);
-            else if (e.tool() == AnnotationEditor::Tool::Eraser)
-                e.setEraserShape(static_cast<EraserAnnotation::Shape>(idx));
-            else if (e.tool() == AnnotationEditor::Tool::Magnifier)
-                e.setMagnifierShape(idx == 2 ? MagnifierAnnotation::Shape::Ellipse : MagnifierAnnotation::Shape::Rect);
-            else if (e.tool() == AnnotationEditor::Tool::Spotlight)
-                e.setSpotlightShape(idx == 2 ? SpotlightAnnotation::Shape::Ellipse : SpotlightAnnotation::Shape::Rect);
-            else
-                e.setEffectShape(static_cast<EffectAnnotation::Shape>(idx));
-            syncFromEditor();
-        });
-    }
-    for (const AnnotationEditor::Tool tool : {AnnotationEditor::Tool::Arrow, AnnotationEditor::Tool::Line}) {
-        QToolButton* b = addButton(m_shapeRow, tool == AnnotationEditor::Tool::Arrow ? QStringLiteral("shape_arrow") : QStringLiteral("shape_line"), trTool(kToolText(tool)), tr("Shape"), true);
-        connect(b, &QToolButton::clicked, this, [this, tool] {
-            m_target->setTool(tool);
-            syncFromEditor();
-        });
-    }
-    row->addWidget(m_shapeRow);
-
-    // 强度（ANN-29）
-    m_strengthRow = new QWidget(m_options);
-    auto* strengthLayout = new QHBoxLayout(m_strengthRow);
-    strengthLayout->setContentsMargins(0, 0, 0, 0);
-    strengthLayout->addWidget(new QLabel(tr("Strength"), m_strengthRow));
-    m_strength = new QSlider(Qt::Horizontal, m_strengthRow);
-    m_strength->setObjectName(QStringLiteral("strength"));
-    m_strength->setRange(1, 100);
-    m_strength->setFixedWidth(90);
-    m_strength->setFocusPolicy(Qt::NoFocus);
-    connect(m_strength, &QSlider::valueChanged, this, [this](int v) {
-        if (!m_syncing)
-            m_target->editor().setEffectStrength(v);
-    });
-    strengthLayout->addWidget(m_strength);
-    row->addWidget(m_strengthRow);
-
-    // 文字（ANN-32）
-    m_textRow = new QWidget(m_options);
-    auto* textLayout = new QHBoxLayout(m_textRow);
-    textLayout->setContentsMargins(0, 0, 0, 0);
-    m_fontCombo = new QFontComboBox(m_textRow);
-    m_fontCombo->setObjectName(QStringLiteral("font"));
-    m_fontCombo->setFocusPolicy(Qt::NoFocus);
-    m_fontCombo->setFixedWidth(150);
-    m_fontSize = new QSpinBox(m_textRow);
-    m_fontSize->setObjectName(QStringLiteral("fontSize"));
-    m_fontSize->setRange(6, 200);
-    m_fontSize->setFocusPolicy(Qt::NoFocus);
-    QToolButton* bold = addButton(m_textRow, QStringLiteral("bold"), tr("B"), tr("Bold"), true);
-    QToolButton* italic = addButton(m_textRow, QStringLiteral("italic"), tr("I"), tr("Italic"), true);
-    textLayout->insertWidget(0, m_fontCombo);
-    textLayout->insertWidget(1, m_fontSize);
-    // 文字装饰（ANN-33）
-    for (const auto& [name, text, tip] : QList<std::tuple<QString, QString, QString>>{{QStringLiteral("outline"), tr("Outline"), tr("Outline the text")},
-                                                                                     {QStringLiteral("background"), tr("Background"), tr("Fill a box behind the text")},
-                                                                                     {QStringLiteral("textShadow"), tr("Shadow"), tr("Drop shadow under the text")}}) {
-        QToolButton* b = addButton(m_textRow, name, text, tip, true);
-        const QString n = name;
-        connect(b, &QToolButton::clicked, this, [this, n](bool on) {
-            TextDecor d = m_target->editor().textDecor();
-            if (n == QLatin1String("outline"))
-                d.outline = on;
-            else if (n == QLatin1String("background"))
-                d.background = on;
-            else
-                d.shadow = on;
-            m_target->editor().setTextDecor(d);
-        });
-    }
-    auto applyFont = [this, bold, italic] {
-        if (m_syncing)
-            return;
-        QFont f = m_fontCombo->currentFont();
-        f.setPixelSize(m_fontSize->value());
-        f.setBold(bold->isChecked());
-        f.setItalic(italic->isChecked());
-        m_target->editor().setTextFont(f);
-    };
-    connect(m_fontCombo, &QFontComboBox::currentFontChanged, this, applyFont);
-    connect(m_fontSize, &QSpinBox::valueChanged, this, applyFont);
-    connect(bold, &QToolButton::clicked, this, applyFont);
-    connect(italic, &QToolButton::clicked, this, applyFont);
-    row->addWidget(m_textRow);
 }
 
 QList<QColor> CaptureToolbar::paletteColors() const
@@ -575,14 +315,8 @@ void CaptureToolbar::rebuildPalette()
     auto* layout = static_cast<QHBoxLayout*>(m_paletteRow->layout());
     const QList<QColor> colors = paletteColors();
     for (int i = 0; i < colors.size(); ++i) {
-        const QColor c = colors[i];
-        auto* b = new QToolButton(m_paletteRow);
+        QToolButton* b = makeColorButton(colors[i]);
         b->setObjectName(QStringLiteral("color_%1").arg(i));
-        b->setFixedSize(24, 24);
-        b->setStyleSheet(QStringLiteral("QToolButton, QToolButton:hover { background: %1; border: 1px solid %2; border-radius: 4px; padding: 0; }"
-                                        "QToolButton:checked { border: 2px solid %3; }")
-                             .arg(c.name(QColor::HexArgb), theme::colors().strongStroke.name(QColor::HexArgb), theme::colors().text.name(QColor::HexArgb)));
-        b->setCheckable(true);
         b->setFocusPolicy(Qt::NoFocus);
         b->setContextMenuPolicy(Qt::CustomContextMenu);
         b->installEventFilter(this);
@@ -640,6 +374,13 @@ void CaptureToolbar::rebuildPalette()
     refreshColorButtons();
 }
 
+void CaptureToolbar::resizeEvent(QResizeEvent* event)
+{
+    QWidget::resizeEvent(event);
+    if (isVisible())
+        m_target->layoutToolbar();
+}
+
 bool CaptureToolbar::eventFilter(QObject* watched, QEvent* event)
 {
     // 颜色按钮上滚轮：调整该色的透明度并应用（ANN-04）
@@ -658,16 +399,6 @@ bool CaptureToolbar::eventFilter(QObject* watched, QEvent* event)
         }
     }
     return QWidget::eventFilter(watched, event);
-}
-
-void CaptureToolbar::refreshColorButtons()
-{
-    const QColor current = m_target->editor().style().stroke;
-    const QList<QColor> colors = paletteColors();
-    for (int i = 0; i < m_colorButtons.size() && i < colors.size(); ++i)
-        m_colorButtons[i]->setChecked(colors[i].rgba() == current.rgba());
-    if (m_customColor)
-        m_customColor->setStyleSheet(QStringLiteral("QToolButton { border: 2px solid %1; border-radius: 4px; }").arg(current.name()));
 }
 
 void CaptureToolbar::syncFromEditor()
@@ -704,83 +435,12 @@ void CaptureToolbar::syncFromEditor()
     }
     const bool showOptions = annotating && (tool != AnnotationEditor::Tool::None || e.selectedId() >= 0);
     m_options->setVisible(showOptions);
-    if (showOptions) {
-        refreshColorButtons();
-        m_width->setValue(e.style().width);
-        const Annotation* selected = e.document().find(e.selectedId());
-        const QString selectedType = selected ? selected->type() : QString();
-        m_fillRow->setVisible(tool == AnnotationEditor::Tool::Rect || tool == AnnotationEditor::Tool::Ellipse);
-        if (auto* fill = m_fillRow->findChild<QToolButton*>(QStringLiteral("fill")))
-            fill->setChecked(e.style().filled);
-        const bool radius = tool == AnnotationEditor::Tool::Rect || selectedType == QLatin1String("rect");
-        m_radius->setVisible(radius);
-        m_fillRow->findChild<QLabel*>()->setVisible(radius);
-        m_radius->setValue(static_cast<int>(std::round(e.cornerRadius())));
-        const bool styles = tool == AnnotationEditor::Tool::Rect || tool == AnnotationEditor::Tool::Ellipse || tool == AnnotationEditor::Tool::Line || tool == AnnotationEditor::Tool::Arrow
-            || tool == AnnotationEditor::Tool::Pencil || tool == AnnotationEditor::Tool::Magnifier || tool == AnnotationEditor::Tool::Spotlight;
-        m_styleRow->setVisible(styles);
-        m_styleRow->findChild<QToolButton*>(QStringLiteral("style_solid"))->setChecked(e.style().penStyle == Qt::SolidLine);
-        m_styleRow->findChild<QToolButton*>(QStringLiteral("style_dash"))->setChecked(e.style().penStyle == Qt::DashLine);
-        m_styleRow->findChild<QToolButton*>(QStringLiteral("style_dot"))->setChecked(e.style().penStyle == Qt::DotLine);
-        m_styleRow->findChild<QToolButton*>(QStringLiteral("capSquare"))->setChecked(e.style().capStyle == Qt::SquareCap);
-        m_styleRow->findChild<QToolButton*>(QStringLiteral("joinMiter"))->setChecked(e.style().joinStyle == Qt::MiterJoin);
-        m_arrowRow->setVisible(tool == AnnotationEditor::Tool::Arrow || tool == AnnotationEditor::Tool::Line);
-        m_arrowStart->setCurrentIndex(static_cast<int>(e.arrowHeadStart()));
-        m_arrowEnd->setCurrentIndex(static_cast<int>(e.arrowHeadEnd()));
-        m_stepRow->setVisible(tool == AnnotationEditor::Tool::Step || selectedType == QLatin1String("step"));
-        m_stepStyle->setCurrentIndex(static_cast<int>(e.stepStyle()));
-        m_stepValue->setVisible(selectedType == QLatin1String("step"));
-        m_stepRow->findChild<QLabel*>()->setVisible(selectedType == QLatin1String("step"));
-        if (const auto* step = dynamic_cast<const StepAnnotation*>(selected))
-            m_stepValue->setValue(step->number());
-        m_magnifierRow->setVisible(tool == AnnotationEditor::Tool::Magnifier || selectedType == QLatin1String("magnifier"));
-        m_zoom->setValue(static_cast<int>(std::round(e.magnifierZoom())));
-        m_magnifierRow->findChild<QToolButton*>(QStringLiteral("includeBelow"))->setChecked(e.magnifierIncludeAnnotations());
-        m_magnifierRow->findChild<QToolButton*>(QStringLiteral("magShadow"))->setChecked(e.magnifierShadow());
-        const bool frame = buttonTool(tool) == AnnotationEditor::Tool::Rect;
-        const bool line = buttonTool(tool) == AnnotationEditor::Tool::Arrow;
-        const bool shapes = frame || line || tool == AnnotationEditor::Tool::Highlighter || tool == AnnotationEditor::Tool::Mosaic || tool == AnnotationEditor::Tool::Blur || tool == AnnotationEditor::Tool::Eraser
-            || tool == AnnotationEditor::Tool::Magnifier || tool == AnnotationEditor::Tool::Spotlight || tool == AnnotationEditor::Tool::SmartErase;
-        m_shapeRow->setVisible(shapes);
-        if (shapes) {
-            int idx = 0;
-            if (frame)
-                idx = tool == AnnotationEditor::Tool::Ellipse ? 2 : 1;
-            else if (tool == AnnotationEditor::Tool::Highlighter)
-                idx = e.highlighterShape() == HighlighterAnnotation::Shape::Brush ? 0 : 1;
-            else if (tool == AnnotationEditor::Tool::Eraser)
-                idx = static_cast<int>(e.eraserShape());
-            else if (tool == AnnotationEditor::Tool::Magnifier)
-                idx = e.magnifierShape() == MagnifierAnnotation::Shape::Ellipse ? 2 : 1;
-            else if (tool == AnnotationEditor::Tool::Spotlight)
-                idx = e.spotlightShape() == SpotlightAnnotation::Shape::Ellipse ? 2 : 1;
-            else
-                idx = static_cast<int>(e.effectShape());
-            m_shapeRow->findChild<QToolButton*>(QStringLiteral("shape_brush"))->setChecked(idx == 0);
-            m_shapeRow->findChild<QToolButton*>(QStringLiteral("shape_rect"))->setChecked(idx == 1);
-            m_shapeRow->findChild<QToolButton*>(QStringLiteral("shape_ellipse"))->setChecked(idx == 2);
-            m_shapeRow->findChild<QToolButton*>(QStringLiteral("shape_rect"))->setVisible(!line);
-            m_shapeRow->findChild<QToolButton*>(QStringLiteral("shape_ellipse"))->setVisible(!line && tool != AnnotationEditor::Tool::Highlighter);
-            m_shapeRow->findChild<QToolButton*>(QStringLiteral("shape_brush"))->setVisible(!frame && !line && tool != AnnotationEditor::Tool::Magnifier && tool != AnnotationEditor::Tool::Spotlight && tool != AnnotationEditor::Tool::SmartErase);
-            for (const AnnotationEditor::Tool t : {AnnotationEditor::Tool::Arrow, AnnotationEditor::Tool::Line}) {
-                QToolButton* b = m_shapeRow->findChild<QToolButton*>(t == AnnotationEditor::Tool::Arrow ? QStringLiteral("shape_arrow") : QStringLiteral("shape_line"));
-                b->setVisible(line);
-                b->setChecked(tool == t);
-            }
-        }
-        m_strengthRow->setVisible(tool == AnnotationEditor::Tool::Mosaic || tool == AnnotationEditor::Tool::Blur);
-        m_strength->setValue(e.effectStrength());
-        m_textRow->setVisible(tool == AnnotationEditor::Tool::Text || selectedType == QLatin1String("text"));
-        if (m_textRow->isVisibleTo(m_options)) {
-            m_fontCombo->setCurrentFont(e.textFont());
-            m_fontSize->setValue(std::max(6, e.textFont().pixelSize()));
-            m_textRow->findChild<QToolButton*>(QStringLiteral("bold"))->setChecked(e.textFont().bold());
-            m_textRow->findChild<QToolButton*>(QStringLiteral("italic"))->setChecked(e.textFont().italic());
-            m_textRow->findChild<QToolButton*>(QStringLiteral("outline"))->setChecked(e.textDecor().outline);
-            m_textRow->findChild<QToolButton*>(QStringLiteral("background"))->setChecked(e.textDecor().background);
-            m_textRow->findChild<QToolButton*>(QStringLiteral("textShadow"))->setChecked(e.textDecor().shadow);
-        }
-    }
+    if (showOptions)
+        syncOptions();
+    // 布局失效默认等事件循环才逐层上报：这里立即让各层尺寸缓存失效，大小才能马上收放
+    for (QWidget* w : findChildren<QWidget*>())
+        if (w->layout())
+            w->updateGeometry();
     adjustSize();
     m_syncing = false;
 }

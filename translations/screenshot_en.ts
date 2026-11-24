@@ -267,11 +267,6 @@
     </message>
     <message>
         <location filename="../src/app/CaptureToolbar.cpp" line="282" />
-        <source>Custom</source>
-        <translation>Custom</translation>
-    </message>
-    <message>
-        <location filename="../src/app/CaptureToolbar.cpp" line="282" />
         <source>Pick a color (with opacity)</source>
         <translation>Pick a color (with opacity)</translation>
     </message>
@@ -279,11 +274,6 @@
         <location filename="../src/app/CaptureToolbar.cpp" line="284" />
         <source>Annotation color</source>
         <translation>Annotation color</translation>
-    </message>
-    <message>
-        <location filename="../src/app/CaptureToolbar.cpp" line="292" />
-        <source>Width</source>
-        <translation>Width</translation>
     </message>
     <message>
         <location filename="../src/app/CaptureToolbar.cpp" line="300" />
@@ -299,11 +289,6 @@
         <location filename="../src/app/CaptureToolbar.cpp" line="318" />
         <source>Filled shape</source>
         <translation>Filled shape</translation>
-    </message>
-    <message>
-        <location filename="../src/app/CaptureToolbar.cpp" line="320" />
-        <source>Radius</source>
-        <translation>Radius</translation>
     </message>
     <message>
         <location filename="../src/app/CaptureToolbar.cpp" line="336" />
@@ -367,16 +352,6 @@
         <translation>Bar</translation>
     </message>
     <message>
-        <location filename="../src/app/CaptureToolbar.cpp" line="372" />
-        <source>Start</source>
-        <translation>Start</translation>
-    </message>
-    <message>
-        <location filename="../src/app/CaptureToolbar.cpp" line="373" />
-        <source>End</source>
-        <translation>End</translation>
-    </message>
-    <message>
         <location filename="../src/app/CaptureToolbar.cpp" line="383" />
         <source>1, 2, 3</source>
         <translation>1, 2, 3</translation>
@@ -390,11 +365,6 @@
         <location filename="../src/app/CaptureToolbar.cpp" line="383" />
         <source>I, II, III</source>
         <translation>I, II, III</translation>
-    </message>
-    <message>
-        <location filename="../src/app/CaptureToolbar.cpp" line="389" />
-        <source>Value</source>
-        <translation>Value</translation>
     </message>
     <message>
         <location filename="../src/app/CaptureToolbar.cpp" line="405" />
@@ -564,30 +534,14 @@
         <translation>Save to file (Ctrl+S)</translation>
     </message>
     <message>
-        <location filename="../src/app/CaptureToolbar.cpp" line="427" />
-        <location filename="../src/app/CaptureToolbar.cpp" line="447" />
-        <source>Shape</source>
-        <translation>Shape</translation>
-    </message>
-    <message>
         <location filename="../src/app/CaptureToolbar.cpp" line="459" />
         <source>Strength</source>
         <translation>Strength</translation>
     </message>
     <message>
         <location filename="../src/app/CaptureToolbar.cpp" line="484" />
-        <source>B</source>
-        <translation>B</translation>
-    </message>
-    <message>
-        <location filename="../src/app/CaptureToolbar.cpp" line="484" />
         <source>Bold</source>
         <translation>Bold</translation>
-    </message>
-    <message>
-        <location filename="../src/app/CaptureToolbar.cpp" line="485" />
-        <source>I</source>
-        <translation>I</translation>
     </message>
     <message>
         <location filename="../src/app/CaptureToolbar.cpp" line="485" />
@@ -675,6 +629,51 @@
         <location filename="../src/app/CaptureToolbar.cpp" line="632" />
         <source>Export palette</source>
         <translation>Export palette</translation>
+    </message>
+    <message>
+        <location filename="../src/app/CaptureToolbarOptions.cpp" />
+        <source>Round dot</source>
+        <translation>Round dot</translation>
+    </message>
+    <message>
+        <location filename="../src/app/CaptureToolbarOptions.cpp" />
+        <source>Line start</source>
+        <translation>Line start</translation>
+    </message>
+    <message>
+        <location filename="../src/app/CaptureToolbarOptions.cpp" />
+        <source>Line end</source>
+        <translation>Line end</translation>
+    </message>
+    <message>
+        <location filename="../src/app/CaptureToolbarOptions.cpp" />
+        <source>Font</source>
+        <translation>Font</translation>
+    </message>
+    <message>
+        <location filename="../src/app/CaptureToolbarOptions.cpp" />
+        <source>Font size</source>
+        <translation>Font size</translation>
+    </message>
+    <message>
+        <location filename="../src/app/CaptureToolbarOptions.cpp" />
+        <source>Step number style</source>
+        <translation>Step number style</translation>
+    </message>
+    <message>
+        <location filename="../src/app/CaptureToolbarOptions.cpp" />
+        <source>Step number</source>
+        <translation>Step number</translation>
+    </message>
+    <message>
+        <location filename="../src/app/CaptureToolbarOptions.cpp" />
+        <source>Pen width</source>
+        <translation>Pen width</translation>
+    </message>
+    <message>
+        <location filename="../src/app/CaptureToolbarOptions.cpp" />
+        <source>Corner radius</source>
+        <translation>Corner radius</translation>
     </message>
 </context>
 <context>
@@ -4058,11 +4057,6 @@
     </message>
     <message>
         <location filename="../src/app/CaptureToolbar.cpp" line="282" />
-        <source>Custom</source>
-        <translation>Custom</translation>
-    </message>
-    <message>
-        <location filename="../src/app/CaptureToolbar.cpp" line="282" />
         <source>Pick a color (with opacity)</source>
         <translation>Pick a color (with opacity)</translation>
     </message>
@@ -4070,11 +4064,6 @@
         <location filename="../src/app/CaptureToolbar.cpp" line="284" />
         <source>Annotation color</source>
         <translation>Annotation color</translation>
-    </message>
-    <message>
-        <location filename="../src/app/CaptureToolbar.cpp" line="292" />
-        <source>Width</source>
-        <translation>Width</translation>
     </message>
     <message>
         <location filename="../src/app/CaptureToolbar.cpp" line="300" />
@@ -4090,11 +4079,6 @@
         <location filename="../src/app/CaptureToolbar.cpp" line="318" />
         <source>Filled shape</source>
         <translation>Filled shape</translation>
-    </message>
-    <message>
-        <location filename="../src/app/CaptureToolbar.cpp" line="320" />
-        <source>Radius</source>
-        <translation>Radius</translation>
     </message>
     <message>
         <location filename="../src/app/CaptureToolbar.cpp" line="336" />
@@ -4158,16 +4142,6 @@
         <translation>Bar</translation>
     </message>
     <message>
-        <location filename="../src/app/CaptureToolbar.cpp" line="372" />
-        <source>Start</source>
-        <translation>Start</translation>
-    </message>
-    <message>
-        <location filename="../src/app/CaptureToolbar.cpp" line="373" />
-        <source>End</source>
-        <translation>End</translation>
-    </message>
-    <message>
         <location filename="../src/app/CaptureToolbar.cpp" line="383" />
         <source>1, 2, 3</source>
         <translation>1, 2, 3</translation>
@@ -4181,11 +4155,6 @@
         <location filename="../src/app/CaptureToolbar.cpp" line="383" />
         <source>I, II, III</source>
         <translation>I, II, III</translation>
-    </message>
-    <message>
-        <location filename="../src/app/CaptureToolbar.cpp" line="389" />
-        <source>Value</source>
-        <translation>Value</translation>
     </message>
     <message>
         <location filename="../src/app/CaptureToolbar.cpp" line="405" />
@@ -4223,30 +4192,14 @@
         <translation>Ellipse</translation>
     </message>
     <message>
-        <location filename="../src/app/CaptureToolbar.cpp" line="427" />
-        <location filename="../src/app/CaptureToolbar.cpp" line="447" />
-        <source>Shape</source>
-        <translation>Shape</translation>
-    </message>
-    <message>
         <location filename="../src/app/CaptureToolbar.cpp" line="459" />
         <source>Strength</source>
         <translation>Strength</translation>
     </message>
     <message>
         <location filename="../src/app/CaptureToolbar.cpp" line="484" />
-        <source>B</source>
-        <translation>B</translation>
-    </message>
-    <message>
-        <location filename="../src/app/CaptureToolbar.cpp" line="484" />
         <source>Bold</source>
         <translation>Bold</translation>
-    </message>
-    <message>
-        <location filename="../src/app/CaptureToolbar.cpp" line="485" />
-        <source>I</source>
-        <translation>I</translation>
     </message>
     <message>
         <location filename="../src/app/CaptureToolbar.cpp" line="485" />
@@ -4339,6 +4292,61 @@
         <location filename="../src/app/CaptureToolbar.cpp" line="703" />
         <source>QR code / barcode found - click to decode</source>
         <translation>QR code / barcode found - click to decode</translation>
+    </message>
+    <message>
+        <location filename="../src/app/CaptureToolbarOptions.cpp" />
+        <source>Round dot</source>
+        <translation>Round dot</translation>
+    </message>
+    <message>
+        <location filename="../src/app/CaptureToolbarOptions.cpp" />
+        <source>Line start</source>
+        <translation>Line start</translation>
+    </message>
+    <message>
+        <location filename="../src/app/CaptureToolbarOptions.cpp" />
+        <source>Line end</source>
+        <translation>Line end</translation>
+    </message>
+    <message>
+        <location filename="../src/app/CaptureToolbarOptions.cpp" />
+        <source>Font</source>
+        <translation>Font</translation>
+    </message>
+    <message>
+        <location filename="../src/app/CaptureToolbarOptions.cpp" />
+        <source>Font size</source>
+        <translation>Font size</translation>
+    </message>
+    <message>
+        <location filename="../src/app/CaptureToolbarOptions.cpp" />
+        <source>Step number style</source>
+        <translation>Step number style</translation>
+    </message>
+    <message>
+        <location filename="../src/app/CaptureToolbarOptions.cpp" />
+        <source>Step number</source>
+        <translation>Step number</translation>
+    </message>
+    <message>
+        <location filename="../src/app/CaptureToolbarOptions.cpp" />
+        <source>Pen width</source>
+        <translation>Pen width</translation>
+    </message>
+    <message>
+        <location filename="../src/app/CaptureToolbarOptions.cpp" />
+        <source>Corner radius</source>
+        <translation>Corner radius</translation>
+    </message>
+    <message>
+        <location filename="../src/app/CaptureToolbarOptions.cpp" />
+        <source>Arrow</source>
+        <translation>Arrow</translation>
+    </message>
+    <message>
+        <location filename="../src/app/CaptureToolbarOptions.cpp" />
+        <source>Line</source>
+        <translation>Line</translation>
     </message>
 </context>
 <context>

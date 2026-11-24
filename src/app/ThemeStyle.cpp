@@ -243,6 +243,17 @@ QFrame[frameShape="4"], QFrame[frameShape="5"], QFrame[frameShape="HLine"], QFra
 QFrame[frameShape="4"], QFrame[frameShape="HLine"] { max-height: 1px; min-height: 1px; }
 QFrame[frameShape="5"], QFrame[frameShape="VLine"] { max-width: 1px; min-width: 1px; margin: 5px 3px; }
 
+ss--CaptureToolbar QToolButton { background: transparent; border: 1px solid transparent; border-radius: 6px; padding: 4px; }
+ss--CaptureToolbar QToolButton:hover { background: @subtleHover; }
+ss--CaptureToolbar QToolButton:pressed { background: @subtlePressed; }
+ss--CaptureToolbar QWidget[segmented="true"] { background: @controlFill; border: 1px solid @controlStroke; border-radius: 6px; }
+ss--CaptureToolbar QWidget[segmented="true"] QToolButton { border-radius: 5px; padding: 3px; }
+ss--CaptureToolbar QComboBox { padding: 2px 18px 2px 8px; min-height: 20px; border-radius: 6px; }
+ss--CaptureToolbar QComboBox::drop-down { width: 18px; }
+ss--CaptureToolbar QComboBox::down-arrow { width: 10px; height: 10px; }
+ss--CaptureToolbar QComboBox:editable { padding-left: 2px; }
+ss--CaptureToolbar QAbstractSpinBox { padding: 1px 18px 1px 2px; min-height: 20px; border-radius: 6px; }
+
 QMessageBox QLabel#qt_msgbox_label { min-width: 280px; }
 )");
     const QHash<QString, QString> tokens{

@@ -17,6 +17,7 @@
 #include <QApplication>
 #include <QPlainTextEdit>
 #include <QTemporaryDir>
+#include <QSpinBox>
 #include <QTest>
 #include <QToolButton>
 #include <QWheelEvent>
@@ -93,6 +94,8 @@ private slots:
     void selectAfterCreate();
     void customToolbarCommonMoreRecent();
     void defaultToolbarKeepsCommonOnly();
+    void optionsGroupedInRows();
+    void toolbarRelayoutsWhenRowsChange();
     void rememberToolAndDefaultTool();
     void pinHideAnnotationsAndKeepAfterRotate();
     void ellipseArcHandles();
@@ -249,6 +252,65 @@ void TestAnnotationP2::defaultToolbarKeepsCommonOnly()
     QVERIFY(ellipse->isChecked());
     tb->optionsRow()->findChild<QToolButton*>(QStringLiteral("shape_rect"))->click();
     QCOMPARE(f.editor().tool(), Tool::Rect);
+}
+
+void TestAnnotationP2::optionsGroupedInRows()
+{
+    // 选项按功能分行：任何工具下都不比主栏宽，按钮没有文字
+    Fixture f;
+    f.startWith(Tool::Rect);
+    CaptureToolbar* tb = f.session->toolbar();
+    QWidget* options = tb->optionsRow();
+    const int mainWidth = tb->button(QStringLiteral("rect"))->parentWidget()->sizeHint().width();
+    for (const Tool tool : {Tool::Rect, Tool::Ellipse, Tool::Line, Tool::Arrow, Tool::Pencil, Tool::Highlighter, Tool::Mosaic, Tool::Blur, Tool::Text, Tool::Eraser, Tool::Step, Tool::Magnifier, Tool::Spotlight, Tool::SmartErase}) {
+        f.session->setTool(tool);
+        QVERIFY(options->isVisibleTo(tb));
+        QVERIFY2(options->sizeHint().width() <= mainWidth, qPrintable(QStringLiteral("%1: %2 > %3").arg(CaptureToolbar::toolName(tool)).arg(options->sizeHint().width()).arg(mainWidth)));
+    }
+    for (QToolButton* b : options->findChildren<QToolButton*>())
+        QVERIFY2(b->text().isEmpty(), qPrintable(b->objectName()));
+    auto visible = [&](const char* name) { return options->findChild<QWidget*>(QString::fromLatin1(name))->isVisibleTo(tb); };
+    // 用不到的行不显示：矩形马赛克没有笔宽与颜色，换成画笔形状才有笔宽
+    f.session->setTool(Tool::Mosaic);
+    QVERIFY(visible("strength") && !visible("width") && !visible("customColor"));
+    options->findChild<QToolButton*>(QStringLiteral("shape_brush"))->click();
+    QVERIFY(visible("width") && !visible("customColor"));
+    // 预设笔宽：选中态跟随当前笔宽
+    f.session->setTool(Tool::Rect);
+    QVERIFY(visible("width") && visible("lineStyle") && visible("customColor"));
+    auto* preset = options->findChild<QToolButton*>(QStringLiteral("width_6"));
+    preset->click();
+    QCOMPARE(f.editor().style().width, 6);
+    QVERIFY(preset->isChecked());
+    preset->click(); // 再点一次仍是选中
+    QVERIFY(preset->isChecked());
+    options->findChild<QSpinBox*>(QStringLiteral("width"))->setValue(7);
+    QVERIFY(!preset->isChecked());
+    // 选中已有标注时可改笔宽与颜色
+    f.drag(QPoint(150, 150), QPoint(200, 200));
+    f.session->setTool(Tool::None);
+    f.editor().select(f.editor().document().at(0)->id());
+    QVERIFY(visible("width") && visible("customColor") && !visible("lineStyle"));
+}
+
+void TestAnnotationP2::toolbarRelayoutsWhenRowsChange()
+{
+    // 选区贴近屏幕下沿，工具栏在选区上方：行数变化后高度立即收放，下边仍贴着选区、不盖住它
+    Fixture f;
+    f.sel = QRect(100, 1100, 400, 1040);
+    QVERIFY(f.session->start(1, true)); // 显示窗口才会定位工具栏
+    f.session->setSelection(f.sel);
+    f.session->setTool(Tool::Mosaic);
+    CaptureToolbar* tb = f.session->toolbar();
+    const int height = tb->height();
+    const int bottom = tb->geometry().bottom();
+    QVERIFY(bottom < f.session->overlays().first()->toLogicalGlobal(f.sel).top());
+    tb->optionsRow()->findChild<QToolButton*>(QStringLiteral("shape_brush"))->click(); // 多出笔宽行
+    QVERIFY(tb->height() > height);
+    QCOMPARE(tb->geometry().bottom(), bottom);
+    tb->optionsRow()->findChild<QToolButton*>(QStringLiteral("shape_rect"))->click();
+    QCOMPARE(tb->height(), height);
+    QCOMPARE(tb->geometry().bottom(), bottom);
 }
 
 void TestAnnotationP2::effectOutlineOnScreenOnly()

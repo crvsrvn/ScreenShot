@@ -466,7 +466,7 @@ void TestAnnotationP1::toolbarRowsAndJsonRoundTrip()
     QVERIFY(arrowEnd && arrowEnd->isVisibleTo(tb->optionsRow()));
     arrowEnd->setCurrentIndex(3); // dot
     QCOMPARE(f.editor().arrowHeadEnd(), LineAnnotation::Head::Dot);
-    tb->findChild<QToolButton*>(QStringLiteral("style_dash"))->click();
+    tb->findChild<QComboBox*>(QStringLiteral("lineStyle"))->setCurrentIndex(1); // dash
     QCOMPARE(f.editor().style().penStyle, Qt::DashLine);
     f.session->setTool(Tool::Rect);
     auto* radius = tb->findChild<QSpinBox*>(QStringLiteral("radius"));

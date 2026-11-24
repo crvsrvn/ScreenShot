@@ -3,7 +3,7 @@ set(APPLIB_SOURCES
     App.h App.cpp
     CaptureSession.h CaptureSession.cpp
     OverlayWindow.h OverlayWindow.cpp
-    CaptureToolbar.h CaptureToolbar.cpp
+    CaptureToolbar.h CaptureToolbar.cpp CaptureToolbarOptions.cpp
     ToolbarIcons.h ToolbarIcons.cpp
     AnnotationEditor.h AnnotationEditor.cpp
     ToolbarTarget.h

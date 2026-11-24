@@ -37,6 +37,8 @@ public:
     virtual QString modeIconName() const { return QStringLiteral("modeStatic"); }
     virtual void cycleMode() {}
     virtual bool hasCodes() const { return false; }
+    // 工具栏大小变化后重新定位
+    virtual void layoutToolbar() {}
 };
 
 } // namespace ss

@@ -4,6 +4,7 @@
 #include "app/ToolbarTarget.h"
 
 #include <QHash>
+#include <QMap>
 #include <QWidget>
 
 class QToolButton;
@@ -16,7 +17,7 @@ namespace ss {
 
 // 标注工具栏（ANN-01）：第一行是常用标注工具 + “更多” + 输出按钮（撤销 / 重做只用 Ctrl+Z / Ctrl+Y），
 // 其余工具和低频操作（清除、模式、比例、阴影 / 边框等）收在“更多”弹出面板里；
-// 第二行是当前工具的选项（颜色、笔宽、填充、形状、强度、字体），没有工具时隐藏。矩形 / 椭圆合为一个框选工具，箭头 / 直线合为一个箭头工具，都在形状选项里切换。
+// 下面是当前工具的选项，按功能分行：工具选项（形状、填充、箭头、文字等）/ 线条（笔宽、线型、端点）/ 颜色，没有可用项的行隐藏（CaptureToolbarOptions.cpp）。矩形 / 椭圆合为一个框选工具，箭头 / 直线合为一个箭头工具，都在形状选项里切换。
 // 独立的置顶工具窗口，浮在覆盖窗口 / 贴图之上，不夺取焦点。宿主经 ToolbarTarget 接入。
 class CaptureToolbar : public QWidget {
     Q_OBJECT
@@ -38,10 +39,25 @@ public:
 
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
+    void resizeEvent(QResizeEvent* event) override;
 
 private:
+    // 椭圆是框选工具（矩形按钮）的形状选项，直线是箭头工具的形状选项，都没有独立按钮
+    static AnnotationEditor::Tool buttonTool(AnnotationEditor::Tool tool);
     QToolButton* addButton(QWidget* row, const QString& name, const QString& text, const QString& tooltip, bool checkable = false);
     void buildOptions();
+    void buildShapeOptions();
+    void buildArrowOptions();
+    void buildTextOptions();
+    void buildStepOptions();
+    void buildMagnifierOptions();
+    void buildStrengthOptions();
+    void buildStrokeOptions();
+    void buildColorOptions();
+    void syncOptions();
+    void syncShapeOptions();
+    void syncTextOptions();
+    QToolButton* makeColorButton(const QColor& color);
     void refreshColorButtons();
     void rebuildPalette();
     void rebuildTools();
@@ -51,15 +67,24 @@ private:
     QWidget* m_moreTools = nullptr;   // “更多”面板第一行：不在常用区的工具
     QWidget* m_moreActions = nullptr; // “更多”面板第二行：低频操作
     QWidget* m_options = nullptr;
+    // 选项区的三行
+    QWidget* m_toolLine = nullptr;
+    QWidget* m_strokeLine = nullptr;
+    QWidget* m_colorLine = nullptr;
+    // 行内的功能组
     QWidget* m_fillRow = nullptr;
+    QWidget* m_radiusRow = nullptr;
     QWidget* m_shapeRow = nullptr;
     QWidget* m_strengthRow = nullptr;
     QWidget* m_textRow = nullptr;
+    QWidget* m_widthRow = nullptr;
     QWidget* m_styleRow = nullptr;
     QWidget* m_arrowRow = nullptr;
     QWidget* m_stepRow = nullptr;
+    QWidget* m_stepValueRow = nullptr;
     QWidget* m_magnifierRow = nullptr;
     QSpinBox* m_radius = nullptr;
+    QComboBox* m_lineStyle = nullptr;
     QComboBox* m_arrowStart = nullptr;
     QComboBox* m_arrowEnd = nullptr;
     QComboBox* m_stepStyle = nullptr;
@@ -75,6 +100,7 @@ private:
     QToolButton* m_moreButton = nullptr;
     AnnotationEditor::Tool m_recentTool = AnnotationEditor::Tool::None;
     QList<QToolButton*> m_colorButtons;
+    QMap<int, QToolButton*> m_widthButtons; // 预设笔宽 → 按钮
     QHash<QString, QToolButton*> m_toolButtons;
     bool m_syncing = false;
 };
