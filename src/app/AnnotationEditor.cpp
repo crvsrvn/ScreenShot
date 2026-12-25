@@ -983,6 +983,9 @@ void AnnotationEditor::moveTo(QPointF p)
                 const double side = std::max(r.width(), r.height());
                 r.setSize(QSizeF(side, side));
             }
+            // 文字按“相对拖动前改了宽还是高”区分换行与缩放：每步都从拖动前的状态算起
+            if (auto* text = dynamic_cast<TextAnnotation*>(a))
+                *text = static_cast<const TextAnnotation&>(*m_beforeEdit);
             a->setBounds(r);
             emit changed();
         }

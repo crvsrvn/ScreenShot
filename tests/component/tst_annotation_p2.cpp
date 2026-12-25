@@ -93,6 +93,7 @@ private slots:
     void toolStylesAreIndependent();
     void wheelResizesPlacedAnnotation();
     void wheelOnPinAdjustsAnnotation();
+    void textResizeByCornerAndEdge();
     void marqueeMultiSelectMoveDelete();
     void selectAfterCreate();
     void customToolbarCommonMoreRecent();
@@ -306,6 +307,42 @@ void TestAnnotationP2::wheelOnPinAdjustsAnnotation()
     pin.toggleToolbar(); // 结束标注：滚轮照常缩放贴图
     wheel();
     QVERIFY(pin.scale() > scale);
+}
+
+void TestAnnotationP2::textResizeByCornerAndEdge()
+{
+    Fixture f;
+    f.startWith(Tool::Text);
+    f.click(QPoint(150, 150));
+    f.textEdit()->setPlainText(QStringLiteral("hello world text"));
+    f.editor().commitText();
+    const int id = f.editor().document().at(0)->id();
+    f.editor().select(id);
+    auto text = [&] { return static_cast<const TextAnnotation*>(f.editor().document().find(id)); };
+    // 从锚点分多步拖动（横向先动，和真实鼠标一样逐步移动）
+    auto dragHandle = [&](int handle, QPoint delta) {
+        const QPoint from = f.sel.topLeft() + f.editor().selectionHandlesImage()[handle].toPoint();
+        f.session->pressAt(from, Qt::LeftButton);
+        for (int i = 1; i <= 10; ++i) {
+            f.session->dragTo(from + QPoint(delta.x() * i / 10, delta.y() * (i - 1) / 10));
+            f.session->dragTo(from + delta * i / 10);
+        }
+        f.session->releaseAt(from + delta, Qt::LeftButton);
+    };
+    const QSizeF size = text()->bounds().size();
+    const int pixels = text()->font().pixelSize();
+    QCOMPARE(pixels, 22);
+    // 右下角拖到两倍大：字号约两倍，不换行
+    dragHandle(4, QPoint(qRound(size.width()), qRound(size.height())));
+    QVERIFY2(std::abs(text()->font().pixelSize() - 2 * pixels) <= 4, qPrintable(QString::number(text()->font().pixelSize())));
+    QCOMPARE(text()->wrapWidth(), 0.0);
+    f.editor().undo();
+    QCOMPARE(text()->font().pixelSize(), pixels);
+    // 右边拖窄：只换行，字号不变
+    dragHandle(3, QPoint(-qRound(size.width() / 2), 0));
+    QCOMPARE(text()->font().pixelSize(), pixels);
+    QVERIFY(text()->wrapWidth() > 0);
+    QVERIFY(text()->wrappedLines().size() > 1);
 }
 
 void TestAnnotationP2::marqueeMultiSelectMoveDelete()

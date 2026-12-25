@@ -723,16 +723,25 @@ QRectF TextAnnotation::bounds() const
     return textBox();
 }
 
+// 字号按像素或磅值设置，另一种读出来是 -1：用哪种就按哪种缩放
+static void scaleFont(QFont& font, double ratio)
+{
+    if (font.pixelSize() > 0)
+        font.setPixelSize(std::max(6, static_cast<int>(std::round(font.pixelSize() * ratio))));
+    else
+        font.setPointSizeF(std::max(4.0, font.pointSizeF() * ratio));
+}
+
 void TextAnnotation::setBounds(const QRectF& r)
 {
     const QRectF old = bounds();
     if (old.height() > 0 && std::abs(r.height() - old.height()) > 0.5 && std::abs(r.width() - old.width()) <= 0.5) {
         // 只改高度：按比例缩放字号（ANN-32 拖角缩放）
-        m_font.setPointSizeF(std::max(4.0, m_font.pointSizeF() * r.height() / old.height()));
+        scaleFont(m_font, r.height() / old.height());
     } else if (std::abs(r.width() - old.width()) > 0.5 && std::abs(r.height() - old.height()) <= 0.5) {
         m_wrapWidth = r.width(); // 只改宽度：换行宽度（ANN-34）
     } else if (old.height() > 0) {
-        m_font.setPointSizeF(std::max(4.0, m_font.pointSizeF() * r.height() / old.height()));
+        scaleFont(m_font, r.height() / old.height());
         if (m_wrapWidth > 0)
             m_wrapWidth = r.width();
     }
