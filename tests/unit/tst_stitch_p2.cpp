@@ -43,6 +43,28 @@ QImage frameAt(const QImage& doc, int offset, int viewRows, int bannerTop, int b
     return f;
 }
 
+// 网页表格：每行等高、行间大片空白和分隔线都相同，只有文字不同；每 9 行插一个标题
+QImage makeTableDocument(int width, int rows, int rowHeight)
+{
+    QImage doc(width, rows * rowHeight, QImage::Format_RGB32);
+    doc.fill(Qt::white);
+    quint32 s = 5;
+    for (int r = 0; r < rows; ++r) {
+        const bool title = r % 9 == 0;
+        const int top = r * rowHeight + (title ? 12 : 17);
+        for (int y = top; y < top + (title ? 22 : 16); ++y)
+            for (int x = 10; x < width - 10; ++x) {
+                s = s * 1664525u + 1013904223u;
+                if ((s >> 16) % 4 == 0)
+                    doc.setPixel(x, y, qRgb(30, 30, 30));
+            }
+        if (!title)
+            for (int x = 0; x < width; ++x)
+                doc.setPixel(x, (r + 1) * rowHeight - 1, qRgb(225, 225, 225));
+    }
+    return doc;
+}
+
 bool rowIsBanner(const QImage& img, int y)
 {
     int yellow = 0;
@@ -59,6 +81,8 @@ class TestStitchP2 : public QObject {
 private slots:
     void floatingRunsDetected();
     void floatingBannerAppearsOnce();
+    void tableRowsAreNotFloating_data();
+    void tableRowsAreNotFloating();
     void scrollbarWidthDetected();
     void scrollbarExcludedFromOutput();
 };
@@ -98,6 +122,35 @@ void TestStitchP2::floatingBannerAppearsOnce()
     QVERIFY2(bannerRows <= 30, qPrintable(QString::number(bannerRows)));
     // 其余内容仍对得上文档
     QCOMPARE(out.pixel(10, out.height() - 1), doc.pixel(10, offset + 399));
+}
+
+void TestStitchP2::tableRowsAreNotFloating_data()
+{
+    QTest::addColumn<QList<int>>("steps"); // 循环使用的滚动步长
+    QTest::newRow("whole rows") << QList<int>{100};
+    QTest::newRow("part of a row") << QList<int>{120};
+    QTest::newRow("small") << QList<int>{30};
+    QTest::newRow("more than half the view") << QList<int>{250};
+    QTest::newRow("mixed") << QList<int>{100, 100, 120, 80, 150, 37, 200};
+}
+
+void TestStitchP2::tableRowsAreNotFloating()
+{
+    // 表格滚动后，新露出的空白行与上一帧同位置的空白行恰好相同：不能当成悬浮元素跳过
+    QFETCH(QList<int>, steps);
+    const QImage doc = makeTableDocument(300, 60, 50);
+    const int view = 410;
+    Stitcher st;
+    st.begin(frameAt(doc, 0, view, 0, 0, 0));
+    int offset = 0;
+    for (int i = 0; offset + steps[i % steps.size()] + view <= doc.height(); ++i) {
+        offset += steps[i % steps.size()];
+        const auto r = st.addFrame(frameAt(doc, offset, view, 0, 0, 0));
+        QVERIFY2(r.shift.ok, qPrintable(r.shift.reason));
+        QCOMPARE(r.shift.shift, steps[i % steps.size()]);
+    }
+    QCOMPARE(st.finish().height(), offset + view);
+    QCOMPARE(st.finish(), doc.copy(0, 0, doc.width(), offset + view));
 }
 
 void TestStitchP2::scrollbarWidthDetected()

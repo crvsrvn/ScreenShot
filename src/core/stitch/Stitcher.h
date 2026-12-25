@@ -125,7 +125,7 @@ private:
 
 // 右侧滚动条宽度识别（CAP-68）：两帧内容按 shift 滚动时，右缘跟随屏幕不动（轨道）或独立移动（滑块）的列
 int detectScrollbarWidth(const QImage& previous, const QImage& current, int shift, int maxWidth = 24);
-// 悬浮元素识别（CAP-67）：两帧内容按 shift 滚动时，中间区域仍逐行相同的行段
+// 悬浮元素识别（CAP-67）：两帧内容按 shift 滚动时，中间区域仍逐行相同、且能证明没有跟着滚动的行段
 QList<Stitcher::FloatingRun> detectFloatingRuns(const QVector<quint64>& previous, const QVector<quint64>& current, int shift, int top, int bottom, int minRows = 6);
 
 // 转置（横向拼接用）：宽高互换，像素 (x, y) → (y, x)

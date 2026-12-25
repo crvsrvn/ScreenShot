@@ -437,14 +437,20 @@ QList<Stitcher::FloatingRun> detectFloatingRuns(const QVector<quint64>& prev, co
     const int n = std::min(prev.size(), cur.size());
     if (shift == 0)
         return runs;
+    const int end = n - bottom;
+    // 同位置相同还不够：表格、空白这类重复内容滚动后也会恰好相同。跟着内容滚动的行，在上一帧的来处
+    // 和新帧的去处都能找到自己；能查到的位置都对不上，才说明它没有滚动。两处都在画面外时无从判断，
+    // 按普通内容处理：误判会丢内容，漏判只是悬浮元素重复出现
+    auto isFloating = [&](int y) {
+        if (prev[y] != cur[y])
+            return false;
+        const int from = y + shift, to = y - shift;
+        const bool fromVisible = from >= top && from < end, toVisible = to >= top && to < end;
+        return (fromVisible || toVisible) && (!fromVisible || prev[from] != cur[y]) && (!toVisible || cur[to] != prev[y]);
+    };
     int runStart = -1;
-    for (int y = top; y <= n - bottom; ++y) {
-        // 同位置相同、但不是因为内容恰好滚到这里（与按位移对应的行不同）
-        bool floating = false;
-        if (y < n - bottom && prev[y] == cur[y]) {
-            const int src = y + shift;
-            floating = src < 0 || src >= n || prev[src] != cur[y];
-        }
+    for (int y = top; y <= end; ++y) {
+        const bool floating = y < end && isFloating(y);
         if (floating && runStart < 0)
             runStart = y;
         if (!floating && runStart >= 0) {
@@ -588,6 +594,10 @@ Stitcher::FrameResult Stitcher::addFrame(const QImage& frameIn)
         m_floatingCandidates = runs;
         if (!confirmed.isEmpty())
             m_floating = confirmed;
+        // 真正的悬浮元素每帧都在原处；这一帧变了就不再跳过，否则会丢掉那里的内容
+        m_floating.removeIf([&](const FloatingRun& r) {
+            return !std::equal(hashes.cbegin() + r.top, hashes.cbegin() + r.top + r.rows, m_prevHashes.cbegin() + r.top);
+        });
     }
 
     if (shift.shift > 0) {
