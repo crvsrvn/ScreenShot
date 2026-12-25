@@ -90,6 +90,9 @@ class TestAnnotationP2 : public QObject {
     Q_OBJECT
 private slots:
     void paletteEditImportExportWheel();
+    void toolStylesAreIndependent();
+    void wheelResizesPlacedAnnotation();
+    void wheelOnPinAdjustsAnnotation();
     void marqueeMultiSelectMoveDelete();
     void selectAfterCreate();
     void customToolbarCommonMoreRecent();
@@ -135,6 +138,174 @@ void TestAnnotationP2::paletteEditImportExportWheel()
     QApplication::sendEvent(tb->colorButtons()[0], &wheel);
     QCOMPARE(tb->paletteColors()[0].alpha(), 235);
     QCOMPARE(f.editor().style().stroke.alpha(), 235);
+}
+
+void TestAnnotationP2::toolStylesAreIndependent()
+{
+    Fixture f;
+    f.settings.setValue(QStringLiteral("annotation.width"), 3);
+    f.startWith(Tool::Rect);
+    AnnotationEditor& e = f.editor();
+    const QColor defaultColor = e.style().stroke;
+    e.setWidth(10);
+    e.setPenStyle(Qt::DashLine);
+    e.setColor(Qt::blue);
+    f.drag(QPoint(150, 150), QPoint(200, 200));
+    // 没用过的工具从默认值开始，不带上方框的样式
+    f.session->setTool(Tool::Arrow);
+    QCOMPARE(e.style().width, 3);
+    QCOMPARE(e.style().penStyle, Qt::SolidLine);
+    QCOMPARE(e.style().stroke, defaultColor);
+    e.setWidth(5);
+    f.drag(QPoint(300, 150), QPoint(400, 250));
+    // 箭头工具下选中方框：显示并修改方框的样式，箭头不变
+    e.select(e.document().at(0)->id());
+    QCOMPARE(e.style().width, 10);
+    e.setWidth(12);
+    e.select(-1);
+    QCOMPARE(e.style().width, 5);
+    f.session->setTool(Tool::Ellipse); // 与矩形同一个按钮，样式共用
+    QCOMPARE(e.style().width, 12);
+    QCOMPARE(e.style().penStyle, Qt::DashLine);
+    // 选中方框后换到箭头工具：改的是箭头，不再改方框
+    e.select(e.document().at(0)->id());
+    f.session->setTool(Tool::Arrow);
+    QCOMPARE(e.selectedId(), -1);
+    e.setWidth(6);
+    QCOMPARE(e.document().at(0)->style().width, 12);
+    // 马赛克与模糊的形状、强度互不影响
+    f.session->setTool(Tool::Mosaic);
+    e.setEffectShape(EffectAnnotation::Shape::Brush);
+    e.setEffectStrength(80);
+    f.session->setTool(Tool::Blur);
+    QCOMPARE(e.effectShape(), EffectAnnotation::Shape::Rect);
+    QCOMPARE(e.effectStrength(), 30);
+    // 文字字号不影响序号
+    f.session->setTool(Tool::Text);
+    QFont big = e.textFont();
+    big.setPixelSize(80);
+    e.setTextFont(big);
+    f.session->setTool(Tool::Step);
+    f.click(QPoint(450, 350));
+    const auto* step = dynamic_cast<const StepAnnotation*>(e.document().at(e.document().count() - 1));
+    QVERIFY(step);
+    QCOMPARE(step->font().pixelSize(), 22);
+    // 下次截图仍各自记住；默认笔宽没有被改写，改默认笔宽后全部从新值开始
+    QCOMPARE(f.settings.intValue(QStringLiteral("annotation.width")), 3);
+    f.session->cancel();
+    f.startWith(Tool::Rect);
+    QCOMPARE(e.style().width, 12);
+    QCOMPARE(e.style().stroke, QColor(Qt::blue));
+    f.session->setTool(Tool::Arrow);
+    QCOMPARE(e.style().width, 6);
+    f.session->cancel();
+    f.settings.setValue(QStringLiteral("annotation.width"), 4);
+    f.startWith(Tool::Rect);
+    QCOMPARE(e.style().width, 4);
+    QCOMPARE(e.style().stroke, QColor(Qt::blue));
+}
+
+void TestAnnotationP2::wheelResizesPlacedAnnotation()
+{
+    Fixture f;
+    f.startWith(Tool::Rect);
+    AnnotationEditor& e = f.editor();
+    auto wheel = [&](int steps) {
+        QWheelEvent ev(QPointF(5, 5), QPointF(5, 5), QPoint(), QPoint(0, 120 * steps), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+        QApplication::sendEvent(f.session->overlays().first(), &ev);
+    };
+    auto last = [&] { return e.document().at(e.document().count() - 1); };
+    // 方框：刚画完、没选中，滚轮改粗细；连续滚动一次撤销
+    e.setWidth(3);
+    f.drag(QPoint(150, 150), QPoint(200, 200));
+    QCOMPARE(e.selectedId(), -1);
+    wheel(1);
+    wheel(1);
+    QCOMPARE(last()->style().width, 5);
+    QCOMPARE(e.style().width, 5); // 下一个方框同样粗
+    e.undo();
+    QCOMPARE(e.document().count(), 1);
+    QCOMPARE(last()->style().width, 3);
+    e.redo();
+    // 箭头：换工具后滚轮不再动方框
+    f.session->setTool(Tool::Arrow);
+    wheel(1);
+    QCOMPARE(e.document().at(0)->style().width, 5);
+    f.drag(QPoint(300, 150), QPoint(400, 250));
+    const int arrowWidth = last()->style().width;
+    wheel(-1);
+    QCOMPARE(last()->style().width, arrowWidth - 1);
+    // 点选之前的方框再滚
+    f.click(QPoint(150, 175));
+    QCOMPARE(e.selectedId(), e.document().at(0)->id());
+    wheel(1);
+    QCOMPARE(e.document().at(0)->style().width, 6);
+    QCOMPARE(last()->style().width, arrowWidth - 1);
+    // 序号：徽标变大
+    f.session->setTool(Tool::Step);
+    f.click(QPoint(450, 350));
+    const double radius = dynamic_cast<const StepAnnotation*>(last())->radius();
+    wheel(1);
+    QVERIFY(dynamic_cast<const StepAnnotation*>(last())->radius() > radius);
+    // 填充方框、矩形马赛克没有描边：绕中心整体放大
+    f.session->setTool(Tool::Rect);
+    e.setFilled(true);
+    f.drag(QPoint(220, 300), QPoint(260, 340));
+    const QRectF filled = last()->bounds();
+    wheel(1);
+    QVERIFY(last()->bounds().width() > filled.width());
+    QCOMPARE(last()->bounds().center(), filled.center());
+    f.session->setTool(Tool::Mosaic);
+    f.drag(QPoint(300, 300), QPoint(340, 340));
+    const QRectF mosaic = last()->bounds();
+    wheel(-1);
+    QVERIFY(last()->bounds().width() < mosaic.width());
+    // 画笔形状：调刷子宽度
+    e.setEffectShape(EffectAnnotation::Shape::Brush);
+    e.setWidth(5);
+    f.drag(QPoint(120, 360), QPoint(180, 370));
+    QCOMPARE(last()->style().width, 20);
+    wheel(1);
+    QCOMPARE(last()->style().width, 24);
+    QCOMPARE(e.style().width, 6);
+    // 放大：改倍数
+    f.session->setTool(Tool::Magnifier);
+    f.drag(QPoint(120, 120), QPoint(140, 140));
+    wheel(1);
+    QCOMPARE(dynamic_cast<const MagnifierAnnotation*>(last())->zoom(), 2.5);
+    // 文字：输入中和提交后都改字号
+    f.session->setTool(Tool::Text);
+    f.click(QPoint(150, 250));
+    QVERIFY(f.textEdit());
+    wheel(1);
+    QCOMPARE(e.textFont().pixelSize(), 24);
+    f.textEdit()->setPlainText(QStringLiteral("abc"));
+    e.commitText();
+    QCOMPARE(dynamic_cast<const TextAnnotation*>(last())->font().pixelSize(), 24);
+    wheel(-2);
+    QCOMPARE(dynamic_cast<const TextAnnotation*>(last())->font().pixelSize(), 20);
+}
+
+void TestAnnotationP2::wheelOnPinAdjustsAnnotation()
+{
+    Settings settings;
+    QImage img(200, 200, QImage::Format_ARGB32);
+    img.fill(Qt::white);
+    PinWindow pin(img, settings);
+    auto wheel = [&] {
+        QWheelEvent ev(QPointF(50, 50), QPointF(50, 50), QPoint(), QPoint(0, 120), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+        QApplication::sendEvent(&pin, &ev);
+    };
+    pin.setTool(Tool::Rect);
+    const double scale = pin.scale();
+    pin.editor().setWidth(3);
+    pin.editor().createFromRect(QRectF(20, 20, 60, 60));
+    wheel();
+    QCOMPARE(pin.editor().document().at(0)->style().width, 4);
+    QCOMPARE(pin.scale(), scale);
+    pin.toggleToolbar(); // 结束标注：滚轮照常缩放贴图
+    wheel();
+    QVERIFY(pin.scale() > scale);
 }
 
 void TestAnnotationP2::marqueeMultiSelectMoveDelete()
@@ -218,12 +389,12 @@ void TestAnnotationP2::defaultToolbarKeepsCommonOnly()
     CaptureToolbar* tb = f.session->toolbar();
     QVERIFY(tb->testAttribute(Qt::WA_AlwaysShowToolTips)); // 工具栏不激活，也要显示悬停提示
     // 主栏只有常用工具与输出按钮；撤销 / 重做只用快捷键，椭圆、直线分别是框选、箭头工具的形状选项
-    for (const char* name : {"rect", "arrow", "pencil", "mosaic", "text", "step", "more", "pin", "save", "cancel", "copy"})
+    for (const char* name : {"rect", "arrow", "pencil", "mosaic", "text", "step", "more", "scroll", "pin", "save", "cancel", "copy"})
         QVERIFY2(tb->button(QString::fromLatin1(name))->isVisibleTo(tb), name);
     for (const char* name : {"ellipse", "line", "undo", "redo"})
         QVERIFY2(!tb->button(QString::fromLatin1(name)), name);
     // 其余工具和低频操作在“更多”面板里，仍能按名称找到并使用
-    for (const char* name : {"highlighter", "blur", "eraser", "clear", "mode", "scroll", "ratio", "shadow", "border"})
+    for (const char* name : {"highlighter", "blur", "eraser", "clear", "mode", "ratio", "shadow", "border"})
         QVERIFY2(!tb->button(QString::fromLatin1(name))->isVisibleTo(tb), name);
     tb->button(QStringLiteral("highlighter"))->click();
     QCOMPARE(f.editor().tool(), Tool::Highlighter);

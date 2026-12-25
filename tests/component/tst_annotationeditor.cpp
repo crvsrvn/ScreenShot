@@ -405,7 +405,7 @@ void TestAnnotationEditor::widthKeysToolShortcutsAndColor()
     QCOMPARE(f.editor().style().stroke, QColor(Qt::green));
     f.session->setTool(Tool::Rect);
     QCOMPARE(f.editor().style().stroke, QColor(Qt::blue));
-    QCOMPARE(f.settings.stringValue(QStringLiteral("annotation.color")), QColor(Qt::blue).name(QColor::HexArgb));
+    QVERIFY(f.settings.stringValue(QStringLiteral("annotation.color")) != QColor(Qt::blue).name(QColor::HexArgb)); // 默认颜色不被工具改掉
 }
 
 void TestAnnotationEditor::mosaicBlurEraserHighlighter()

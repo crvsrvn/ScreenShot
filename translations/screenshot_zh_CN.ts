@@ -1622,6 +1622,11 @@
         <translation>日志文件超过这个大小后轮转。</translation>
     </message>
     <message>
+        <location filename="../src/core/config/Settings.cpp" line="47" />
+        <source>Pen width and color of each tool</source>
+        <translation>各工具的笔宽与颜色</translation>
+    </message>
+    <message>
         <location filename="../src/core/config/Settings.cpp" line="33" />
         <source>Settings window geometry</source>
         <translation>设置窗口位置</translation>

@@ -46,9 +46,10 @@ private:
 
 class ModifyCommand : public QUndoCommand {
 public:
-    ModifyCommand(AnnotationDocument* doc, int id, std::unique_ptr<Annotation> before, std::unique_ptr<Annotation> after)
+    ModifyCommand(AnnotationDocument* doc, int id, std::unique_ptr<Annotation> before, std::unique_ptr<Annotation> after, bool merge)
         : m_doc(doc)
         , m_id(id)
+        , m_merge(merge)
         , m_before(std::move(before))
         , m_after(std::move(after))
     {
@@ -56,10 +57,20 @@ public:
     }
     void redo() override { m_doc->replaceRaw(m_id, m_after->clone()); }
     void undo() override { m_doc->replaceRaw(m_id, m_before->clone()); }
+    int id() const override { return m_merge ? 1 : -1; } // -1：不合并
+    bool mergeWith(const QUndoCommand* other) override
+    {
+        const auto* next = static_cast<const ModifyCommand*>(other); // id 相同的只有本类
+        if (next->m_id != m_id)
+            return false;
+        m_after = next->m_after->clone();
+        return true;
+    }
 
 private:
     AnnotationDocument* m_doc;
     int m_id;
+    bool m_merge;
     std::unique_ptr<Annotation> m_before;
     std::unique_ptr<Annotation> m_after;
 };
@@ -187,12 +198,12 @@ void AnnotationDocument::remove(int id)
         m_undo.push(new RemoveCommand(this, id));
 }
 
-void AnnotationDocument::commitModification(int id, std::unique_ptr<Annotation> before)
+void AnnotationDocument::commitModification(int id, std::unique_ptr<Annotation> before, bool merge)
 {
     const Annotation* current = find(id);
     if (!current || !before)
         return;
-    m_undo.push(new ModifyCommand(this, id, std::move(before), current->clone()));
+    m_undo.push(new ModifyCommand(this, id, std::move(before), current->clone(), merge));
 }
 
 void AnnotationDocument::clearAll()

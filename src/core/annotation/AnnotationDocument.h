@@ -36,8 +36,9 @@ public:
     // ---- 可撤销操作 ----
     int add(std::unique_ptr<Annotation> item);          // 返回 id
     void remove(int id);
-    // 修改：调用方先 clone 出修改前的副本，改完后调用，记录为一条命令
-    void commitModification(int id, std::unique_ptr<Annotation> before);
+    // 修改：调用方先 clone 出修改前的副本，改完后调用，记录为一条命令；
+    // merge：与紧挨着的上一条 merge 修改（同一标注）合成一条，用于滚轮这类连续调整
+    void commitModification(int id, std::unique_ptr<Annotation> before, bool merge = false);
     void clearAll();                                    // 可撤销（ANN-02）
     QUndoStack& undoStack() { return m_undo; }
     bool canUndo() const { return m_undo.canUndo(); }

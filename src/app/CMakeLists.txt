@@ -5,7 +5,7 @@ set(APPLIB_SOURCES
     OverlayWindow.h OverlayWindow.cpp
     CaptureToolbar.h CaptureToolbar.cpp CaptureToolbarOptions.cpp
     ToolbarIcons.h ToolbarIcons.cpp
-    AnnotationEditor.h AnnotationEditor.cpp
+    AnnotationEditor.h AnnotationEditor.cpp AnnotationEditorStyle.cpp
     ToolbarTarget.h
     PinWindow.h PinWindow.cpp PinWindowContent.cpp
     Theme.h Theme.cpp

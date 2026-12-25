@@ -88,11 +88,7 @@ void CaptureToolbar::rebuildTools()
 
 AnnotationEditor::Tool CaptureToolbar::buttonTool(AnnotationEditor::Tool tool)
 {
-    if (tool == AnnotationEditor::Tool::Ellipse)
-        return AnnotationEditor::Tool::Rect;
-    if (tool == AnnotationEditor::Tool::Line)
-        return AnnotationEditor::Tool::Arrow;
-    return tool;
+    return AnnotationEditor::toolGroup(tool);
 }
 
 const char* CaptureToolbar::kToolText(AnnotationEditor::Tool tool)
@@ -186,7 +182,11 @@ CaptureToolbar::CaptureToolbar(ToolbarTarget* target)
     auto* sep = new QFrame(m_tools);
     sep->setFrameShape(QFrame::VLine);
     row->addWidget(sep);
-    // 主栏只留输出：二维码（检测到才出现）/ 钉图 / 保存 / 取消 / 复制；复制即完成，放在最右（与 Snipaste、微信截图一致）
+    // 滚动截图常用，直接放在主栏
+    QToolButton* scrollButton = addButton(m_tools, QStringLiteral("scroll"), tr("Scroll"), tr("Scrolling capture (Ctrl+L)"));
+    connect(scrollButton, &QToolButton::clicked, this, [this] { m_target->startScroll(); });
+    scrollButton->setVisible(target->supportsScroll());
+    // 其余是输出：二维码（检测到才出现）/ 钉图 / 保存 / 取消 / 复制；复制即完成，放在最右（与 Snipaste、微信截图一致）
     QToolButton* codesButton = addButton(m_tools, QStringLiteral("codes"), tr("QR"), tr("Decode QR codes / barcodes in the selection"));
     connect(codesButton, &QToolButton::clicked, this, [this] { m_target->detectCodes(); });
     codesButton->setVisible(false);
@@ -202,9 +202,6 @@ CaptureToolbar::CaptureToolbar(ToolbarTarget* target)
     QToolButton* modeButton = addButton(m_moreActions, QStringLiteral("mode"), tr("Capture"), tr("Mode: capture / scrolling capture / recording (Ctrl+Tab)"));
     connect(modeButton, &QToolButton::clicked, this, [this] { m_target->cycleMode(); });
     modeButton->setVisible(target->supportsCaptureOptions());
-    QToolButton* scrollButton = addButton(m_moreActions, QStringLiteral("scroll"), tr("Scroll"), tr("Scrolling capture (Ctrl+L)"));
-    connect(scrollButton, &QToolButton::clicked, this, [this] { m_target->startScroll(); });
-    scrollButton->setVisible(target->supportsScroll());
     for (const auto& [name, text, tip] : QList<std::tuple<QString, QString, QString>>{{QStringLiteral("ratio"), tr("1:1 lock"), tr("Keep the current aspect ratio while resizing (Shift drags a square)")},
                                                                                      {QStringLiteral("shadow"), tr("Shadow"), tr("Add a shadow to the output")},
                                                                                      {QStringLiteral("border"), tr("Border"), tr("Add a border to the output")}}) {

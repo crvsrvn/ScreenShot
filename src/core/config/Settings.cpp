@@ -44,6 +44,7 @@ QList<SettingSpec> buildSpecs()
     // ---- 标注 ----
     s.append({QStringLiteral("annotation.color"), QStringLiteral("annotation"), QT_TRANSLATE_NOOP("Settings", "Default color"), QT_TRANSLATE_NOOP("Settings", "Color used by new annotations."), T::Color, QStringLiteral("#ffe63c3c")});
     s.append({QStringLiteral("annotation.width"), QStringLiteral("annotation"), QT_TRANSLATE_NOOP("Settings", "Default pen width"), QT_TRANSLATE_NOOP("Settings", "Stroke width of new annotations in pixels."), T::Int, 3, 1, 100});
+    s.append({QStringLiteral("annotation.toolStyles"), QStringLiteral("hidden"), QT_TRANSLATE_NOOP("Settings", "Pen width and color of each tool"), QT_TRANSLATE_NOOP("Settings", "Remembered automatically."), T::String, QString()});
     s.append({QStringLiteral("annotation.widthPresets"), QStringLiteral("annotation"), QT_TRANSLATE_NOOP("Settings", "Pen width presets"), QT_TRANSLATE_NOOP("Settings", "Up to five preset widths shown on the toolbar, separated by commas."), T::String, QStringLiteral("2,4,6,10,16")});
     s.append({QStringLiteral("annotation.rememberColorPerTool"), QStringLiteral("annotation"), QT_TRANSLATE_NOOP("Settings", "Remember color per tool"), QT_TRANSLATE_NOOP("Settings", "Each tool keeps its own color."), T::Bool, true});
     s.append({QStringLiteral("annotation.secondEdit"), QStringLiteral("annotation"), QT_TRANSLATE_NOOP("Settings", "Edit finished annotations"), QT_TRANSLATE_NOOP("Settings", "Click a finished annotation to select it, then move, resize, rotate or restyle it."), T::Bool, true});

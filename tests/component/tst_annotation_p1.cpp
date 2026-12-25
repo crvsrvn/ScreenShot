@@ -161,6 +161,7 @@ void TestAnnotationP1::penStylesAndRoundedRect()
     QCOMPARE(rounded.pixel(150, 250), qRgb(255, 0, 0));  // 上边中点
     // 铅笔点线：沿直线扫描出现间隙
     f.session->setTool(Tool::Pencil);
+    f.editor().setColor(Qt::red); // 各工具颜色独立
     f.editor().setPenStyle(Qt::DotLine);
     f.editor().setShiftHeld(true);
     f.drag(QPoint(150, 200), QPoint(350, 200));

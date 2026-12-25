@@ -418,6 +418,8 @@ void OverlayWindow::wheelEvent(QWheelEvent* event)
     const int steps = event->angleDelta().y() / 120;
     if (steps != 0 && m_session->state() == CaptureSession::State::Detecting)
         m_session->cycleElement(steps > 0 ? 1 : -1);
+    else if (steps != 0 && m_session->state() == CaptureSession::State::Annotating)
+        m_session->editor().adjustSize(steps); // 调整刚放下 / 选中的标注
 }
 
 void OverlayWindow::mouseMoveEvent(QMouseEvent* event)

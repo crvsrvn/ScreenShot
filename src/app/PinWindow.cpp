@@ -1368,7 +1368,7 @@ void PinWindow::wheelEvent(QWheelEvent* event)
             adjustOpacity(steps * m_settings.intValue(QStringLiteral("pin.opacityStep")));
     } else if (event->modifiers() & Qt::ShiftModifier) {
         zoomStepFine(steps, event->position()); // PIN-23：精细步长
-    } else {
+    } else if (!m_annotating || !m_editor->adjustSize(steps)) { // 标注时先调标注，没有可调的才缩放贴图
         zoomStep(steps, event->position());
     }
 }

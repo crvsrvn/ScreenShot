@@ -6,6 +6,7 @@
 #include <QKeyEvent>
 #include <QPainter>
 #include <QPlainTextEdit>
+#include <QWheelEvent>
 #include <cmath>
 
 namespace ss {
@@ -18,6 +19,13 @@ constexpr double kRadiusHandleInset = 12.0; // 圆角控制点离左上角的最
 constexpr double kStepTailMin = 10.0;       // 拖出指示箭头的最小距离
 constexpr QPointF kFar(-1e9, -1e9);
 constexpr int kClickTolerance = 3;
+
+QFont defaultTextFont()
+{
+    QFont f(QStringLiteral("Microsoft YaHei"));
+    f.setPixelSize(22);
+    return f;
+}
 
 // 文字输入框：Esc 取消、右键 / Ctrl+Enter 提交
 class InlineTextEdit : public QPlainTextEdit {
@@ -54,6 +62,7 @@ protected:
         }
         QPlainTextEdit::mousePressEvent(e);
     }
+    void wheelEvent(QWheelEvent* e) override { m_editor->adjustSize(e->angleDelta().y() / 120); }
 
 private:
     AnnotationEditor* m_editor;
@@ -65,9 +74,15 @@ AnnotationEditor::AnnotationEditor(Settings& settings, QObject* parent)
     : QObject(parent)
     , m_settings(settings)
 {
-    m_textFont = QFont(QStringLiteral("Microsoft YaHei"));
-    m_textFont.setPixelSize(22);
+    m_textFont = defaultTextFont();
     connect(&m_doc, &AnnotationDocument::changed, this, &AnnotationEditor::changed);
+    // 改了默认笔宽 / 颜色：各工具从新的默认值开始
+    connect(&m_settings, &Settings::changed, this, [this](const QString& key) {
+        if (key == QLatin1String("annotation.width"))
+            forgetToolStyles(QStringLiteral("width"));
+        else if (key == QLatin1String("annotation.color"))
+            forgetToolStyles(QStringLiteral("color"));
+    });
 }
 
 AnnotationEditor::~AnnotationEditor()
@@ -86,11 +101,9 @@ void AnnotationEditor::begin(const QImage& base, const QRect& physicalRegion)
     m_draft.reset();
     m_drag = DragMode::None;
     m_selectedId = -1;
+    m_lastPlacedId = -1;
     m_polylineActive = false;
-    m_style.width = m_settings.intValue(QStringLiteral("annotation.width"));
-    m_style.stroke = QColor::fromString(m_settings.stringValue(QStringLiteral("annotation.color")));
-    m_style.fill = m_style.stroke;
-    m_style.penStyle = Qt::SolidLine;
+    loadToolStyles();
     m_cornerRadius = 0;
     const QString step = m_settings.stringValue(QStringLiteral("annotation.stepStyle"));
     m_stepStyle = step == QLatin1String("alpha") ? StepAnnotation::NumberStyle::Alpha : step == QLatin1String("roman") ? StepAnnotation::NumberStyle::Roman : StepAnnotation::NumberStyle::Numeric;
@@ -125,31 +138,35 @@ void AnnotationEditor::setTool(Tool tool)
     if (m_tool == tool)
         return;
     finishDraft();
-    if (m_settings.boolValue(QStringLiteral("annotation.rememberColorPerTool"))) {
-        m_toolColors[static_cast<int>(m_tool)] = m_style.stroke;
-        if (m_toolColors.contains(static_cast<int>(tool))) {
-            m_style.stroke = m_toolColors.value(static_cast<int>(tool));
-            m_style.fill = m_style.stroke;
-        }
+    // 换到别的工具：放开之前的标注，之后改的是新工具的样式
+    if (tool != Tool::None) {
+        if (const Annotation* a = m_doc.find(m_selectedId); a && toolOf(*a) != toolGroup(tool))
+            selectMany({});
+        if (const Annotation* a = m_doc.find(m_lastPlacedId); a && toolOf(*a) != toolGroup(tool))
+            m_lastPlacedId = -1;
     }
     m_tool = tool;
+    syncStyle();
     emit toolChanged(tool);
     emit changed();
 }
 
 void AnnotationEditor::setColor(const QColor& c)
 {
-    m_style.stroke = c;
-    m_style.fill = c;
-    m_settings.setValue(QStringLiteral("annotation.color"), c.name(QColor::HexArgb));
-    applyStyleToSelected();
+    Annotation* selected = m_doc.find(m_selectedId);
+    if (m_settings.boolValue(QStringLiteral("annotation.rememberColorPerTool"))) {
+        saveToolStyle(selected ? toolOf(*selected) : m_tool, QStringLiteral("color"), c.name(QColor::HexArgb));
+    } else {
+        for (ToolOptions& o : m_toolOptions)
+            o.style.stroke = o.style.fill = c;
+        m_settings.setValue(QStringLiteral("annotation.color"), c.name(QColor::HexArgb));
+    }
+    editStyle(selected, [c](AnnotationStyle& s, int) { s.stroke = s.fill = c; });
 }
 
 void AnnotationEditor::setWidth(int w)
 {
-    m_style.width = std::clamp(w, 1, 100);
-    m_settings.setValue(QStringLiteral("annotation.width"), m_style.width);
-    applyStyleToSelected();
+    changeWidth(m_doc.find(m_selectedId), w, false);
 }
 
 void AnnotationEditor::adjustWidth(int delta)
@@ -159,15 +176,15 @@ void AnnotationEditor::adjustWidth(int delta)
 
 void AnnotationEditor::setFilled(bool filled)
 {
-    m_style.filled = filled;
-    applyStyleToSelected();
+    Annotation* a = m_doc.find(m_selectedId);
+    editStyle(a && a->usesFill() ? a : nullptr, [filled](AnnotationStyle& s, int) { s.filled = filled; });
 }
 
 void AnnotationEditor::setTextFont(const QFont& f)
 {
     m_textFont = f;
     if (m_textEdit)
-        m_textEdit->setFont(f);
+        m_textEdit->setFont(hostFont(f));
     if (Annotation* a = m_doc.find(m_selectedId); a && a->type() == QLatin1String("text")) {
         auto before = a->clone();
         static_cast<TextAnnotation*>(a)->setFont(f);
@@ -187,20 +204,17 @@ void AnnotationEditor::toggleArrow()
 
 void AnnotationEditor::setPenStyle(Qt::PenStyle s)
 {
-    m_style.penStyle = s;
-    applyStyleToSelected();
+    editStyle(m_doc.find(m_selectedId), [s](AnnotationStyle& style, int) { style.penStyle = s; });
 }
 
 void AnnotationEditor::setCapStyle(Qt::PenCapStyle s)
 {
-    m_style.capStyle = s;
-    applyStyleToSelected();
+    editStyle(m_doc.find(m_selectedId), [s](AnnotationStyle& style, int) { style.capStyle = s; });
 }
 
 void AnnotationEditor::setJoinStyle(Qt::PenJoinStyle s)
 {
-    m_style.joinStyle = s;
-    applyStyleToSelected();
+    editStyle(m_doc.find(m_selectedId), [s](AnnotationStyle& style, int) { style.joinStyle = s; });
 }
 
 void AnnotationEditor::setArc(double startDegrees, double spanDegrees)
@@ -471,26 +485,6 @@ bool AnnotationEditor::createFromRect(const QRectF& r)
     return true;
 }
 
-void AnnotationEditor::applyStyleToSelected()
-{
-    emit styleChanged();
-    Annotation* a = m_doc.find(m_selectedId);
-    if (!a)
-        return;
-    auto before = a->clone();
-    AnnotationStyle s = a->style();
-    s.stroke = m_style.stroke;
-    s.fill = m_style.fill;
-    s.width = m_style.width;
-    s.penStyle = m_style.penStyle;
-    s.capStyle = m_style.capStyle;
-    s.joinStyle = m_style.joinStyle;
-    if (a->usesFill())
-        s.filled = m_style.filled;
-    a->setStyle(s);
-    m_doc.commitModification(m_selectedId, std::move(before));
-}
-
 // ---- Shift 约束（ANN-09）----
 
 double AnnotationEditor::snapAngle(double degrees) const
@@ -564,7 +558,7 @@ std::unique_ptr<Annotation> AnnotationEditor::makeDraft(QPointF start)
         s->setCenter(start);
         s->setNumber(nextStepNumber());
         s->setNumberStyle(m_stepStyle);
-        s->setFont(m_textFont);
+        s->setFont(defaultTextFont()); // 不随文字工具的字体变
         a = std::move(s);
         break;
     }
@@ -599,8 +593,8 @@ std::unique_ptr<Annotation> AnnotationEditor::makeDraft(QPointF start)
     case Tool::Blur: {
         auto e = std::make_unique<EffectAnnotation>();
         e->setEffect(m_tool == Tool::Mosaic ? EffectAnnotation::Effect::Mosaic : EffectAnnotation::Effect::Blur);
-        e->setShape(m_effectShape);
-        e->setStrength(m_effectStrength);
+        e->setShape(effectShape());
+        e->setStrength(effectStrength());
         e->points() = {start};
         e->setRect(QRectF(start, start));
         a = std::move(e);
@@ -625,7 +619,7 @@ std::unique_ptr<Annotation> AnnotationEditor::makeDraft(QPointF start)
     case Tool::SmartErase: {
         auto e = std::make_unique<EffectAnnotation>();
         e->setEffect(EffectAnnotation::Effect::Inpaint);
-        e->setShape(m_effectShape == EffectAnnotation::Shape::Brush ? EffectAnnotation::Shape::Rect : m_effectShape);
+        e->setShape(effectShape() == EffectAnnotation::Shape::Brush ? EffectAnnotation::Shape::Rect : effectShape());
         e->setRect(QRectF(start, start));
         a = std::move(e);
         break;
@@ -634,16 +628,16 @@ std::unique_ptr<Annotation> AnnotationEditor::makeDraft(QPointF start)
     case Tool::None:
         return nullptr;
     }
-    AnnotationStyle s = m_style;
+    AnnotationStyle s = toolOptions(m_tool).style;
     if (m_tool == Tool::Highlighter) {
-        s.width = std::max(m_style.width, 12);
+        s.width = std::max(s.width, 12);
         if (s.stroke.alpha() == 255)
             s.stroke.setAlpha(m_settings.intValue(QStringLiteral("annotation.highlighterAlpha")));
     }
     if (m_tool == Tool::Mosaic || m_tool == Tool::Blur || m_tool == Tool::Eraser)
-        s.width = std::max(m_style.width * 4, 16); // 画笔形状的刷子宽度
-    if (m_tool == Tool::Step || m_tool == Tool::Magnifier)
-        s.penStyle = m_tool == Tool::Magnifier ? m_style.penStyle : Qt::SolidLine;
+        s.width = std::max(s.width * kBrushWidthScale, 16); // 画笔形状的刷子宽度
+    if (m_tool == Tool::Step)
+        s.penStyle = Qt::SolidLine;
     if (!a->usesFill())
         s.filled = false;
     a->setStyle(s);
@@ -717,7 +711,7 @@ void AnnotationEditor::commitDraft()
         }
         mag->placeTarget(m_magnifierZoom, QRectF(QPointF(0, 0), QSizeF(m_doc.size())));
     }
-    const bool mosaicRect = m_tool == Tool::Mosaic && dynamic_cast<EffectAnnotation*>(m_draft.get()) && m_effectShape != EffectAnnotation::Shape::Brush;
+    const bool mosaicRect = m_tool == Tool::Mosaic && dynamic_cast<EffectAnnotation*>(m_draft.get()) && effectShape() != EffectAnnotation::Shape::Brush;
     m_doc.undoStack().beginMacro(QStringLiteral("add"));
     const int id = m_doc.add(std::move(m_draft));
     m_draft.reset();
@@ -727,6 +721,7 @@ void AnnotationEditor::commitDraft()
     m_doc.undoStack().endMacro();
     if (m_settings.boolValue(QStringLiteral("annotation.selectAfterCreate")))
         select(id);
+    m_lastPlacedId = id;
     emit changed();
 }
 
@@ -1150,17 +1145,12 @@ void AnnotationEditor::doubleClickAt(QPointF p)
 
 void AnnotationEditor::select(int id)
 {
+    m_lastPlacedId = -1;
     if (m_selectedId == id)
         return;
     m_selectedId = m_doc.find(id) ? id : -1;
+    syncStyle();
     if (Annotation* a = m_doc.find(m_selectedId)) {
-        m_style.stroke = a->style().stroke;
-        m_style.fill = a->style().fill;
-        m_style.width = a->style().width;
-        m_style.filled = a->style().filled;
-        m_style.penStyle = a->style().penStyle;
-        m_style.capStyle = a->style().capStyle;
-        m_style.joinStyle = a->style().joinStyle;
         if (const auto* rect = dynamic_cast<const RectAnnotation*>(a); rect && rect->supportsRadius())
             m_cornerRadius = rect->radius();
         if (const auto* line = dynamic_cast<const LineAnnotation*>(a); line && line->arrowEnd()) {
@@ -1267,11 +1257,8 @@ void AnnotationEditor::startTextInput(QPointF p, Annotation* existing)
     auto* edit = new InlineTextEdit(this, m_textHost);
     m_textEdit = edit;
     QFont f = text ? text->font() : step ? step->font() : line ? line->font() : m_textFont;
-    // 输入框按逻辑像素显示：字号 / 缩放
-    QFont widgetFont = f;
-    widgetFont.setPixelSize(std::max(1, static_cast<int>(std::round(f.pixelSize() / m_hostScale))));
-    edit->setFont(widgetFont);
-    const QColor color = existing ? existing->style().stroke : m_style.stroke;
+    edit->setFont(hostFont(f));
+    const QColor color = existing ? existing->style().stroke : toolOptions(Tool::Text).style.stroke;
     edit->setStyleSheet(QStringLiteral("QPlainTextEdit { background: rgba(255,255,255,200); color: %1; border: 1px dashed #3078dc; }").arg(color.name(QColor::HexArgb)));
     if (text)
         edit->setPlainText(text->text());
@@ -1334,11 +1321,11 @@ void AnnotationEditor::commitText()
         t->setPosition(m_textPos);
         t->setFont(m_textFont);
         t->setDecor(m_textDecor);
-        AnnotationStyle s = m_style;
-        t->setStyle(s);
+        t->setStyle(toolOptions(Tool::Text).style);
         const int id = m_doc.add(std::move(t));
         if (m_settings.boolValue(QStringLiteral("annotation.selectAfterCreate")))
             select(id);
+        m_lastPlacedId = id;
     }
     m_textEditingId = -1;
     emit changed();

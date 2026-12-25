@@ -1622,6 +1622,11 @@
         <translation>The log file is rotated when it grows past this size.</translation>
     </message>
     <message>
+        <location filename="../src/core/config/Settings.cpp" line="47" />
+        <source>Pen width and color of each tool</source>
+        <translation>Pen width and color of each tool</translation>
+    </message>
+    <message>
         <location filename="../src/core/config/Settings.cpp" line="33" />
         <source>Settings window geometry</source>
         <translation>Settings window geometry</translation>
